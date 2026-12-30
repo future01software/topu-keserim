@@ -24,12 +24,12 @@ void main(){vec2 q=v-.5;float r=dot(q,q);vec3 c=texture2D(s,v).rgb,n1=texture2D(
 #include <colorspace_fragment>
 c=gl_FragColor.rgb*(1.-r*.62);float l=dot(c,vec3(.3,.6,.1));c=mix(c,c*vec3(.94,.99,1.08),(1.-l)*.5);c+=(fract(sin(dot(gl_FragCoord.xy+t,vec2(12.98,78.23)))*43758.5)-.5)*.012;gl_FragColor=vec4(c,1.);}`, true);
   const pass = (m, to) => { quad.material = m; gl.setRenderTarget(to); gl.render(quad, cam); };
-  const mini = new THREE.WebGLRenderTarget(64, 96, { type: THREE.HalfFloatType });
+  const mini = new THREE.WebGLRenderTarget(64, 96, { type: THREE.HalfFloatType }), plain = mat({ s: { value: mini.texture } }, 'varying vec2 v;uniform sampler2D s;void main(){gl_FragColor=vec4(texture2D(s,v).rgb,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', true);
   return {
     // Programlar sahnenin gerçekten çizildiği hedefe göre derlenir; ekrana göre derlenen program burada işe yaramaz
     compile() { gl.setRenderTarget(main); const p = gl.compileAsync(scene, camera); gl.setRenderTarget(null); return p; },
-    // Doku ve köşeleri ekran kartına önceden yükleyen küçük çizim
-    warm() { gl.setRenderTarget(mini); gl.render(scene, camera); gl.setRenderTarget(null); },
+    // Menülerdeki küçük resimler. Oyunla aynı türde hedefe çizilir ki aynı programlar kullanılsın; ayrı program derlemek ekranı dondururdu
+    still(view, w, h) { mini.setSize(w * 2, h * 2); gl.setRenderTarget(mini); gl.render(scene, view); pass(plain, null); },
     size(w, h) { main.setSize(w, h); pick.uniforms.d.value.set(1 / w, 1 / h); for (const l of lv) for (const t of [l.a, l.b]) t.setSize(Math.max(2, Math.round(w / l.k)), Math.max(2, Math.round(h / l.k))); },
     render(t) {
       gl.setRenderTarget(main); gl.render(scene, camera); pass(pick, lv[0].b); let from = lv[0].b;

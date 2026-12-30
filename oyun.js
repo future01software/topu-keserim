@@ -150,12 +150,17 @@ const comb = (p, o) => p.mane((HAIRS[o.sac] || HAIRS[0])[1], (HUES[o.renk] || HU
 const up = (v) => v.toLocaleUpperCase('tr'), outfit = (o = opt, name = o.isim) => ({ ...(TOPS[o.ust] || TOPS[0])[1], ...(LOWS[o.alt] || LOWS[0])[1], ...(FEET[o.ayak] || FEET[0])[1], name: name && up(name), seed: 9 });
 // Elden ele maçta ikinci oyuncu başka kıyafetle çıkar
 function dress() { const p = duo ? duo.k % 2 : 0, o = p ? { ust: opt.ust === 4 ? 1 : 4, alt: opt.alt === 2 ? 1 : 2, ayak: opt.ayak === 1 ? 0 : 1, sac: opt.sac === 4 ? 1 : 4, renk: opt.renk === 1 ? 0 : 1 } : opt, key = JSON.stringify([o.ust, o.alt, o.ayak, duo ? opt.ad[p] : opt.isim]); comb(kicker, o); if (kicker.key === key) return; kicker.key = key; kicker.dress(outfit(o, duo ? opt.ad[p] : opt.isim)); }
-let booth = null;
-function preview() {
-  if (!booth) { const s = new THREE.Scene(), l = new THREE.DirectionalLight('#fff0dc', 3); s.background = new THREE.Color('#2a2230'); s.environment = W.envs[1]; s.environmentIntensity = .7; l.position.set(-1.5, 2.5, 3); const p = new H.Person('c', outfit()), f = new THREE.Mesh(new THREE.CircleGeometry(.75, 40), new THREE.MeshStandardMaterial({ color: '#3a3040', roughness: 1 })); f.rotation.x = -Math.PI / 2; s.add(l, p.g, f, new THREE.HemisphereLight('#cfd2ea', '#5a4438', 1.2)); const c = new THREE.PerspectiveCamera(26, .75, .1, 20); c.position.set(0, 1.15, 4.6); c.lookAt(0, .93, 0); booth = { s, p, c }; }
-  const { s, p, c } = booth, x = $('look').getContext('2d'), exp = gl.toneMappingExposure; p.dress(outfit()); comb(p, opt); p.loop('idle', 1, { still: true }); p.hold(0, p.b.hips.position.y, 0, new THREE.Quaternion()); p.arms(.42, -1, .02, .22, -1, .18, .9).face(0, 0, 1);
-  gl.setPixelRatio(1); gl.setSize(360, 480, false); gl.toneMappingExposure = 1.05; for (const i of [0, 1]) { p.at(0, 0, 0, i ? Math.PI + .25 : -.25); gl.render(s, c); x.drawImage(cv, i * 360, 0, 360, 480); } gl.toneMappingExposure = exp; fw = 0;
+// Önizleme oyuncunun kendisidir: gündüz ışığında, sokağın boş tarafına bakan kamerayla önden ve arkadan çizilir
+const booth = new THREE.PerspectiveCamera(26, .75, .1, 200); let lookT = 0;
+function preview() { clearTimeout(lookT); lookT = setTimeout(() => { if (!$('wear').hidden) portrait(); }, 40); }
+function portrait() {
+  dress(); const p = kicker, x = $('look').getContext('2d'), hide = [ball, under, W.spot].map((o) => [o, o.visible]); for (const [o] of hide) o.visible = false; booth.position.set(0, 1.15, 3); booth.lookAt(0, .93, -1.6); p.g.visible = true;
+  p.loop('idle', 1, { still: true }); p.hold(0, p.b.hips.position.y, 0, new THREE.Quaternion()); p.arms(.42, -1, .02, .22, -1, .18, .9).face(0, 0, 1); gl.setPixelRatio(1); gl.setSize(360, 480, false);
+  visit('okul', () => { for (const l of casts) l.shadow.needsUpdate = l.intensity > 0; for (const i of [0, 1]) { p.at(0, 0, -1.6, i ? Math.PI + .25 : -.25); comp.still(booth, 360, 480); x.drawImage(cv, i * 360, 0, 360, 480); } });
+  p.tilt.position.set(0, 0, 0); p.body.position.set(0, 0, 0); for (const [o, v] of hide) o.visible = v; fw = 0;
 }
+// Bir yeri kısa süreliğine kurar, işi yapar, eskisine döner
+function visit(k, f) { const was = W.now, on = W.road.visible, exp = gl.toneMappingExposure; W.place(k); gl.toneMappingExposure = W.exp; try { return f(); } finally { W.place(was); W.road.visible = on; gl.toneMappingExposure = exp; } }
 function wardrobe() {
   for (const [id, key, list, hue] of [['ust', 'ust', TOPS, 'shirt'], ['alt', 'alt', LOWS, 'shorts'], ['ayak', 'ayak', FEET, 'shoes'], ['sac', 'sac', HAIRS], ['renk', 'renk', HUES, 'c']]) { const box = $(id); box.textContent = ''; list.forEach(([name, k], i) => { const b = document.createElement('button'), d = document.createElement('i'), s = document.createElement('span'); if (hue) d.style.background = k[hue]; else d.hidden = true; if (k.trim) d.style.borderColor = k.trim; s.textContent = name; b.append(d, s); b.setAttribute('aria-pressed', opt[key] === i); b.onclick = () => { opt[key] = i; keepOpt(); [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', j === i)); dress(); preview(); }; box.append(b); }); }
   $('isim').value = opt.isim; preview(); H.hairs().then(() => { dress(); if (!$('wear').hidden) preview(); }).catch(() => {});
@@ -165,9 +170,16 @@ $('isim').oninput = (e) => { const v = clean(e.target.value); if (v !== e.target
 
 /* ---------- Yer seçimi ---------- */
 const VIEWS = {}, YERLER = [['karisik', 'Karışık', 'Üç golde bir yer değişir'], ['sokak', PLACES.sokak, 'Akşam vakti, park etmiş arabalar'], ['okul', PLACES.okul, 'Gündüz, beton pinpon masaları'], ['yagmur', PLACES.yagmur, 'Zemin kaygan: top az seker, kaleci ağır kalır'], ['hali', PLACES.hali, 'Projektör altında, gerçek kale']];
+const ready4 = {}, eye = new THREE.PerspectiveCamera(48, 1.5, .1, 200); for (const [id] of YERLER) { const c = VIEWS[id] = document.createElement('canvas'); c.width = 240; c.height = 160; }
+function view(k) {
+  if (ready4[k]) return; ready4[k] = true; eye.position.set(.6, 1.9, -4); eye.lookAt(0, 2.1, 12); gl.setPixelRatio(1); gl.setSize(240, 160, false); const hide = [ball, under, kicker.g, ribbon, path, tip].map((o) => [o, o.visible]); for (const [o] of hide) o.visible = false;
+  visit(k, () => { W.weather(3, eye.position, 0, L.D); W.U.kRef.value = 0; for (const l of casts) l.shadow.needsUpdate = l.intensity > 0; comp.still(eye, 240, 160); VIEWS[k].getContext('2d').drawImage(cv, 0, 0); }); for (const [o, v] of hide) o.visible = v; fw = 0;
+  VIEWS.karisik.getContext('2d').drawImage(VIEWS[k], 90, 0, 60, 160, ORDER.indexOf(k) * 60, 0, 60, 160);
+}
+let filling = false;
+async function fillViews() { if (filling) return; filling = true; for (const k of ORDER) if (!ready4[k]) { await soon(visit(k, () => comp.compile()), 4000); await nap(40); view(k); await nap(40); } filling = false; }
 function spots() {
-  if (!VIEWS.sokak) { const was = W.now, exp = gl.toneMappingExposure, c = new THREE.PerspectiveCamera(48, 1.5, .1, 200); c.position.set(.6, 1.9, -4); c.lookAt(0, 2.1, 12); gl.setPixelRatio(1); gl.setSize(240, 160, false); const hide = [ball, kicker.g, ribbon, path, tip].map((o) => [o, o.visible]); for (const [o] of hide) o.visible = false; for (const k of ORDER) { W.place(k); gl.toneMappingExposure = W.exp; W.weather(3, c.position, 0, L.D); W.U.kRef.value = 0; gl.render(scene, c); const v = VIEWS[k] = document.createElement('canvas'); v.width = 240; v.height = 160; v.getContext('2d').drawImage(cv, 0, 0); } for (const [o, v] of hide) o.visible = v; W.place(was); gl.toneMappingExposure = exp; fw = 0;
-    const m = VIEWS.karisik = document.createElement('canvas'); m.width = 240; m.height = 160; const x = m.getContext('2d'); ORDER.forEach((k, i) => x.drawImage(VIEWS[k], 90, 0, 60, 160, i * 60, 0, 60, 160)); }
+  if (ORDER.some((k) => !ready4[k])) fillViews();
   const l = $('yerler'); l.textContent = ''; for (const [id, name, text] of YERLER) { const li = document.createElement('li'), b = document.createElement('button'), d = document.createElement('div'), h = document.createElement('b'), s = document.createElement('small'); h.textContent = name + (opt.yer === id ? ' (seçili)' : ''); s.textContent = text; d.append(h, s); b.append(VIEWS[id], d); b.setAttribute('aria-pressed', opt.yer === id); b.onclick = () => { opt.yer = id; keepOpt(); spots(); l.querySelector('[aria-pressed=true]').focus({ preventScroll: true }); }; li.append(b); l.append(li); }
 }
 let shopBack = null;
@@ -375,8 +387,8 @@ $('duoGo').onclick = () => { opt.ad = [0, 1].map((i) => $('ad' + i).value.trim()
 // Açılır bölümler: toplar, kıyafet, yer, elden ele
 let openId = null;
 const FILL = { shop, wear: wardrobe, yer: spots, duo: () => { for (const i of [0, 1]) $('ad' + i).value = opt.ad[i]; } };
-const shut = () => { if (!openId) return; $(openId).hidden = true; openId = null; for (const i of ['menu', 'over']) $(i).inert = false; shopBack?.focus({ preventScroll: true }); };
-for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { shopBack = b; openId = b.dataset.open; FILL[openId](); const p = $(openId); p.hidden = false; p.scrollTop = 0; for (const i of ['menu', 'over']) $(i).inert = true; p.querySelector('[data-shut]').focus({ preventScroll: true }); };
+const shut = () => { if (!openId) return; $(openId).hidden = true; openId = null; fw = 0; for (const i of ['menu', 'over']) $(i).inert = false; shopBack?.focus({ preventScroll: true }); };
+for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { shopBack = b; openId = b.dataset.open; const p = $(openId); p.hidden = false; FILL[openId](); p.scrollTop = 0; for (const i of ['menu', 'over']) $(i).inert = true; p.querySelector('[data-shut]').focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll('[data-shut]')) b.onclick = shut;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && openId) shut(); else if ((e.key === 'Escape' || e.code === 'KeyP') && e.target.tagName !== 'INPUT') { if (paused) setPause(false); else setPause(true); } });
  $('mute').onclick = () => { mute = !mute; $('mute').textContent = mute ? 'Ses kapalı' : 'Ses açık'; ambient(); };
@@ -508,7 +520,7 @@ const ax4 = new THREE.Quaternion();
 let beat = 1 / 60, owe = 0;
 function flow(raw) { if (raw > .25) { owe = 0; return beat; } beat += (raw - beat) * .15; owe = clamp(owe + raw - beat, -.05, .12); const d = clamp(beat + owe * .2, .004, .1); owe -= d - beat; return d; }
 function frame(now) {
-  requestAnimationFrame(frame); if (paused && innerWidth === fw && innerHeight === fh) { last = now; return; } if (lock && now - last < 28) return; const began = performance.now(); const raw = Math.max(0, (now - last) / 1000 || 0); last = now; const dt = paused ? 0 : flow(raw); time += dt; const slomo = anger && anger.t < .45 ? .35 : 1;
+  requestAnimationFrame(frame); if (paused && innerWidth === fw && innerHeight === fh) { last = now; return; } if (openId) { last = now; return; } if (lock && now - last < 28) return; const began = performance.now(); const raw = Math.max(0, (now - last) / 1000 || 0); last = now; const dt = paused ? 0 : flow(raw); time += dt; const slomo = anger && anger.t < .45 ? .35 : 1;
   if (raw < .2 && time > 3) { sum += raw; least = Math.min(least, raw); if (++cnt === 45) { pace(sum / cnt, least); meter?.(sum / cnt); sum = cnt = 0; least = 1; } }
   let ix = input.x, iy = input.y; const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0); if (kx || ky) { ix = kx; iy = ky; }
   if (L.wet || L.wind) ambient();
@@ -562,10 +574,16 @@ cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { if (h
 const soon = (p, ms) => Promise.race([Promise.resolve(p).catch((e) => console.warn(e)), new Promise((f) => setTimeout(f, ms))]);
 const iz = (s) => { $('info').textContent = s ? s[0].toLocaleUpperCase('tr') + s.slice(1) : ''; };
 // Menü açıkken kalan işler: saçlar iner, öbür yerler önceden derlenip yüklenir. Yoksa ilk geçişte oyun donar
+const nap = (ms) => new Promise((f) => setTimeout(f, ms));
 async function heat() {
-  const nap = (ms) => new Promise((f) => setTimeout(f, ms)), at = (k, f) => { const was = W.now, on = W.road.visible; W.place(k); try { return f(); } finally { W.place(was); W.road.visible = on; } };
+  const free = async () => { while (openId || pen) await nap(150); }, seen = new Set();
   await nap(400); await H.hairs().then(() => { dress(); wall[1].mane('afro', '#1d191a'); wall[3].mane('yana', '#3a2a20'); wall[4].mane('gur', '#1d191a'); folk[1].mane('gur', '#4a3022'); }).catch(() => {});
-  for (const k of ORDER) { if (k !== W.now) await soon(at(k, () => comp.compile()), 4000); await nap(60); if (mode === 'menu') at(k, () => comp.warm()); await nap(120); }
+  for (const k of [...ORDER].sort((a) => a === W.now ? -1 : 0)) {
+    await free(); await soon(visit(k, () => comp.compile()), 4000);
+    // Dokular birer birer yüklenir; hepsi birden yüklenince ekran donar
+    const list = []; visit(k, () => scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && v.image && !v.isRenderTargetTexture && !seen.has(v)) { seen.add(v); list.push(v); } })); for (const v of list) { await free(); try { gl.initTexture(v); } catch { /* sonra yüklenir */ } await nap(10); }
+    await free(); if (mode === 'menu') view(k); await nap(80);
+  }
 }
 
 /* ---------- Açılış ---------- */
