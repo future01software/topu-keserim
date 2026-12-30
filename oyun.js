@@ -35,8 +35,8 @@ function quiet() {
 }
 for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, () => { wake(); quiet(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPause(true); hush?.pause(); ac?.suspend().catch(() => {}); } else if (!paused) ac?.resume().catch(() => {}); });
-function tone(f, t, g = .3, type = 'sine', to = f, at = 0) { if (!ac || mute) return; const o = ac.createOscillator(), v = ac.createGain(), n = ac.currentTime + at + late; o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(to, n + t); v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(v).connect(out); o.start(n); o.stop(n + t); if (f < 260) tone(f * 3.2, t * .7, g * .5, 'triangle', Math.max(150, to * 3.2), at); }
-function hiss(f, t, g = .3, at = 0, type = 'bandpass') { if (!ac || mute) return; const o = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain(), n = ac.currentTime + at + late; o.buffer = nb; b.type = type; b.frequency.value = f; v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(b).connect(v).connect(out); o.start(n, Math.random() * .4); o.stop(n + t); }
+function tone(f, t, g = .3, type = 'sine', to = f, at = 0) { if (!ac || mute) return; const o = ac.createOscillator(), v = ac.createGain(), n = ac.currentTime + at + late; o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(to, n + t); v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(v).connect(out); o.onended = () => v.disconnect(); o.start(n); o.stop(n + t); if (f < 260) tone(f * 3.2, t * .7, g * .5, 'triangle', Math.max(150, to * 3.2), at); }
+function hiss(f, t, g = .3, at = 0, type = 'bandpass') { if (!ac || mute) return; const o = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain(), n = ac.currentTime + at + late; o.buffer = nb; b.type = type; b.frequency.value = f; v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(b).connect(v).connect(out); o.onended = () => v.disconnect(); o.start(n, Math.random() * .4); o.stop(n + t); }
 // Her topun sesi: t = [başlangıç, bitiş, süre, güç, dalga, gecikme], h = [hışırtı frekansı, süre, güç, gecikme]
 const VOICE = {
   deri: { t: [[150, 45, .16, .8, 'sine']], h: [[1100, .06, .5]] }, plastik: { t: [[430, 210, .14, .5, 'triangle'], [860, 520, .07, .15, 'sine']], h: [[2200, .04, .2]] },
@@ -196,6 +196,7 @@ function shop() {
 }
 const pool = { car: {}, cart: [], man: [] };
 function setLevel() {
+  for (const t of things) if (t.h) t.g.traverse((o) => { if (o.geometry && o.geometry !== W.torus) o.geometry.dispose(); });
   for (const t of things) scene.remove(t.g, ...(t.man ? [t.man.g] : [])); for (const q of simits) scene.remove(q); things = []; simits = []; let nc = 0; const used = {};
   W.place(L.mek || 'sokak'); gl.toneMappingExposure = W.exp; W.lay(L); aimT = 0; W.warm.intensity = 0; anger = null; $('talk').textContent = ''; for (const p of folk) p.g.visible = false; keepV = keepL = keepX = keepR = 0;
   for (const b of L.boxes) {
@@ -514,16 +515,19 @@ function guide(ix, iy) {
 function netted(dt) { const deep = L.D + (L.mek === 'hali' ? .45 : .08); S.z += (deep - S.z) * Math.min(1, dt * 12); if (S.z > deep - .12) { S.fall = (S.fall || 0) + dt * 7; S.y = Math.max(R, S.y - S.fall * dt); } }
 // Cihaza uyum: kare yetişmezse önce çözünürlük, sonra yansıma kısılır. Yine yetişmezse oyun sabit 30 karede
 // akar; eşit aralıklı 30 kare, 40 ile 60 arasında gidip gelen kareden daha akıcı görünür. Bulunan ayar saklanır.
-const STEPS = [[1, 1], [.86, 1], [.74, 1], [.74, 0], [.62, 0]], P0 = { i: 0, from: 0, good: 0, wait: 5, up: 99, stuck: 0 }; let top = 1, lock = false, least = 1;
-try { const k = localStorage.getItem('falso.kalite'); P0.i = k === null ? (low ? 1 : 0) : clamp(+k || 0, 0, STEPS.length - 1); } catch { P0.i = low ? 1 : 0; }
-function pace(a, min) {
-  const p = P0, was = p.i, end = STEPS.length - 1; p.up++; if (p.stuck) return;
-  if (lock) { if (a > .037 && p.i < end) p.i++; }
+const STEPS = [[1, 1], [.86, 1], [.74, 1], [.74, 0], [.62, 0]], BEST = low ? 1 : 0, P0 = { i: BEST, good: 0, bad: 0, wait: 8, up: 99, rest: 0, slow: 20 }; let top = 1, lock = false, due = false;
+try { const k = localStorage.getItem('falso.kalite2'); if (k !== null) P0.i = clamp(+k || 0, BEST, 3); } catch { /* depolama kapalı */ }
+// Her 45 karede bir bakar. Tek tük takılan kareler sayılmaz: onlar kısmakla geçmez, kısmak yalnız sürekli yavaşlığa yarar
+const span = [];
+function pace(raw) {
+  if (span.push(raw) < 45) return; span.sort((a, b) => a - b); const a = span.slice(0, 36).reduce((s, v) => s + v, 0) / 36, min = span[0], p = P0, was = p.i, end = STEPS.length - 1; span.length = 0; p.up++;
+  // 30 kareye kilit kalıcı değildir: bir süre sonra yeniden tam hız denenir
+  if (lock) { if (++p.rest > p.slow) { lock = false; p.rest = 0; p.slow = Math.min(160, p.slow * 2); } return; }
   // Ekranın kendisi 30'a kilitliyse (pil tasarrufu) kısmak işe yaramaz
-  else if (min > .028) { p.stuck = 1; p.i = Math.min(p.i, 1); }
-  else if (a > .0205) { p.good = 0; if (p.up < 6) { p.wait = Math.min(60, p.wait * 2); p.up = 99; } if (p.i < end) p.i++; else { lock = true; p.i = 2; } }
-  else if (a < .0176 && p.i && ++p.good >= p.wait) { p.i--; p.good = p.up = 0; }
-  if (p.i !== was) { tune(); try { localStorage.setItem('falso.kalite', p.i); } catch { /* depolama kapalı */ } }
+  if (min > .028) return;
+  if (a > .0205) { p.good = 0; if (++p.bad >= 2) { p.bad = 0; if (p.up < 6) p.wait = Math.min(120, p.wait * 2); p.up = 99; if (p.i < end) p.i++; else if (a > .024) lock = true; } }
+  else { p.bad = 0; if (a < .0176 && p.i > BEST && ++p.good >= p.wait) { p.i--; p.good = p.up = 0; } }
+  if (p.i !== was) { due = true; try { localStorage.setItem('falso.kalite2', p.i); } catch { /* depolama kapalı */ } }
 }
 function tune() { ratio = Math.max(Math.min(1, top), top * STEPS[P0.i][0]); refl = STEPS[P0.i][1]; fw = 0; }
 // Adrese ?olc eklenirse köşede kare hızı ve ayar yazar
@@ -546,8 +550,9 @@ let beat = 1 / 60, owe = 0;
 function flow(raw) { if (raw > .25) { owe = 0; return beat; } beat += (raw - beat) * .15; owe = clamp(owe + raw - beat, -.05, .12); const d = clamp(beat + owe * .2, .004, .1); owe -= d - beat; return d; }
 function frame(now) {
   requestAnimationFrame(frame); if (paused && innerWidth === fw && innerHeight === fh) { last = now; return; } if (openId) { last = now; return; } if (lock && now - last < 28) return; const began = performance.now(); const raw = Math.max(0, (now - last) / 1000 || 0); last = now; const dt = paused ? 0 : flow(raw); time += dt; const slomo = anger && anger.t < .45 ? .35 : 1;
-  if (raw < .2 && time > 3) { sum += raw; least = Math.min(least, raw); if (++cnt === 45) { pace(sum / cnt, least); meter?.(sum / cnt); sum = cnt = 0; least = 1; } }
+  if (raw < .2 && time > 3) { sum += raw; pace(raw); if (++cnt === 45) { meter?.(sum / cnt); sum = cnt = 0; } }
   let ix = input.x, iy = input.y; const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0); if (kx || ky) { ix = kx; iy = ky; }
+  if (due && mode !== 'fly' && mode !== 'run' && mode !== 'replay' && !pen) { due = false; tune(); }
   if (L.wet || L.wind) ambient();
   if (mode === 'aim' && !busy()) {
     if (pen) { const v = read(now); pre = v || { ...FREE }; pen.ok = !!v; $('bar').hidden = !v; }
