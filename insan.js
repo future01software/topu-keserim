@@ -28,7 +28,7 @@ export async function load(tick) {
 }
 // Ten ve formanın iki sade hali: uzaktan bakınca ve gölge ile yansımada bunlar çizilir. Köşeler ortak, yalnız üçgen listesi değişir.
 async function lighten() {
-  try { await MeshoptSimplifier.ready; } catch { return; }
+  try { await Promise.race([MeshoptSimplifier.ready, new Promise((f, r) => setTimeout(() => r(Error('sade gecikti')), 2500))]); } catch { return; }
   for (const m of Object.values(models)) m.traverse((o) => {
     const g = o.geometry; if (!g?.index || !['skin', 'kit'].includes(o.name) || g.userData.lod) return; const p = g.attributes.position, at = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) at.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3);
     const full = Uint32Array.from(g.index.array), all = [full]; for (const [k, e] of [[.32, .003], [.1, .012]]) all.push(MeshoptSimplifier.simplify(full, at, 3, Math.floor(full.length * k / 3) * 3, e)[0]);

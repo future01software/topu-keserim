@@ -9,6 +9,7 @@ import { venues, PLACES } from './mekan.js';
 import { LAF, banter, advice, crew } from './laf.js';
 
 const SIM = window.SIM, $ = (i) => document.getElementById(i), { clamp, R } = SIM, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, low = matchMedia('(pointer: coarse)').matches;
+let hafif = false; try { hafif = sessionStorage.getItem('falso.hafif') === '1'; } catch { /* depolama kapalı */ }
 const cv = $('c'), fail = (t) => { $('info').textContent = t; $('play').hidden = true; $('load').hidden = true; };
 
 /* ---------- Ses ---------- */
@@ -110,7 +111,7 @@ function build() {
   gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.4; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.info.autoReset = true;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(55, 1, .08, 260); mirror = new THREE.PerspectiveCamera(); W = venues(scene, street(scene, SIM, low), SIM, low);
   const pm = new THREE.PMREMGenerator(gl); W.envs = [0, 1, 2, 3].map((k) => { W.sky.mood.value = k; return pm.fromScene(W.envScene, .02, .1, 100).texture; }); W.place('sokak');
-  mirror.userData.sade = true; comp = pipeline(gl, scene, camera, 4); setTimeout(() => { scene.traverse((o) => { if (o.name === 'eyes' || o.name === 'brows' || o === W.face.cerceve || o === W.face.ao || o === W.face.trim) tiny.push(o); }); for (const g of [W.town, W.sides[-1], W.sides[1]]) for (const o of g.children) if (o.isMesh && [W.M.ao, W.M.frame, W.M.steel, W.M.dark].includes(o.material)) tiny.push(o); }); for (const l of (casts = [W.key, ...W.lamps.map((g) => g.children[0])].filter((q) => q.castShadow))) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; }
+  mirror.userData.sade = true; comp = pipeline(gl, scene, camera, hafif ? 0 : 4); setTimeout(() => { scene.traverse((o) => { if (o.name === 'eyes' || o.name === 'brows' || o === W.face.cerceve || o === W.face.ao || o === W.face.trim) tiny.push(o); }); for (const g of [W.town, W.sides[-1], W.sides[1]]) for (const o of g.children) if (o.isMesh && [W.M.ao, W.M.frame, W.M.steel, W.M.dark].includes(o.material)) tiny.push(o); }); for (const l of (casts = [W.key, ...W.lamps.map((g) => g.children[0])].filter((q) => q.castShadow))) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; }
   ball = new THREE.Mesh(); ball.castShadow = true; scene.add(ball); photo(); wear(save.b);
   for (const [l, k] of TEE) { const p = new H.Person(l, k); scene.add(p.g); wall.push(p); }
   kicker = new H.Person('c', outfit()); scene.add(kicker.g);
@@ -125,7 +126,7 @@ function build() {
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.4, 0, .6, -.2, 0, -.1, .6, 0], 3)); g.computeVertexNormals(); shards = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#cfe6ef', roughness: .05, metalness: .3, side: THREE.DoubleSide, envMapIntensity: 3 }), 60); shards.frustumCulled = false; shards.count = 0; scene.add(shards); }
   // Topun gideceği yol: noktalar ve ucundaki halka
   { path = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: .9, fog: false, depthWrite: false }), 44); path.frustumCulled = false; path.count = 0; path.setColorAt(0, new THREE.Color()); scene.add(path); tip = new THREE.Mesh(new THREE.RingGeometry(.17, .23, 32), new THREE.MeshBasicMaterial({ transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide })); tip.visible = false; scene.add(tip); }
-  ratio = top = Math.min(devicePixelRatio || 1, low ? 1.75 : 2);
+  ratio = top = Math.min(devicePixelRatio || 1, hafif ? 1.25 : low ? 1.75 : 2);
 }
 // Topların küçük resimleri oyunun kendi ışığıyla bir kez çizilir
 const skins = {};
@@ -526,21 +527,27 @@ function draw() {
   } W.U.kRef.value = refl; comp.render(calm ? 0 : (fr % 60) * 1.7); H.rest(scene);
 }
 
+// Telefon belleği yetmeyip ekran kartı bağlantısını koparırsa sayfa bir kez hafif ayarla yeniden açılır
+cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { if (hafif) return fail('Telefonun belleği yetmedi. Açık sekmeleri kapatıp sayfayı yenile.'); sessionStorage.setItem('falso.hafif', '1'); location.reload(); } catch { fail('Ekran kartı durdu. Sayfayı yenile.'); } });
+// Açılış hiçbir adımı sonsuza dek beklemez: süre dolunca ya da adım hata verince yoluna devam eder
+const soon = (p, ms) => Promise.race([Promise.resolve(p).catch((e) => console.warn(e)), new Promise((f) => setTimeout(f, ms))]);
+const iz = (s) => { $('info').textContent = s ? s[0].toLocaleUpperCase('tr') + s.slice(1) : ''; };
 // Menü açıkken kalan işler: saçlar iner, öbür yerler önceden derlenip yüklenir. Yoksa ilk geçişte oyun donar
 async function heat() {
   const nap = (ms) => new Promise((f) => setTimeout(f, ms)), at = (k, f) => { const was = W.now, on = W.road.visible; W.place(k); try { return f(); } finally { W.place(was); W.road.visible = on; } };
   await nap(400); await H.hairs().then(() => { dress(); wall[1].mane('afro', '#1d191a'); wall[3].mane('yana', '#3a2a20'); wall[4].mane('gur', '#1d191a'); folk[1].mane('gur', '#4a3022'); }).catch(() => {});
-  for (const k of ORDER) { if (k !== W.now) await at(k, () => comp.compile()); await nap(60); if (mode === 'menu') at(k, () => comp.warm()); await nap(120); }
+  for (const k of ORDER) { if (k !== W.now) await soon(at(k, () => comp.compile()), 4000); await nap(60); if (mode === 'menu') at(k, () => comp.warm()); await nap(120); }
 }
 
 /* ---------- Açılış ---------- */
 showBest();
 (async () => {
   try {
-    await Promise.all([H.load((k) => { $('fillLoad').style.transform = `scaleX(${k})`; }), document.fonts?.load('800 40px "Saira Condensed"').catch(() => {})]);
+    await Promise.all([H.load((k) => { $('fillLoad').style.transform = `scaleX(${k})`; }), soon(document.fonts?.load('800 40px "Saira Condensed"').catch(() => {}), 1500)]);
+    iz('sahne kuruluyor');
     await new Promise((f) => setTimeout(f, 30)); build();
     // Bütün nesneler bir kez sahneye girer ki oyun sırasında derleme takılması olmasın
     L.boxes = [{ kind: 'car', x: 2.6, z: 14, w: 1.7, h: 1.35, l: 3.6, amp: 0, hue: 1 }, { kind: 'cart', w: 1.3, h: 1.9, l: .8 }, { kind: 'cart', w: 1.3, h: 1.9, l: .8 }]; L.sheets = [{ x: -2.6, z: 17, w: 3.4, bot: 1.7, top: 3.4, hue: 0 }];
-    SIM.plan(L.boxes.slice(1), SIM.rng(3)); setLevel(); people(0); W.aim({ swing: 1, x: 0, top: 2.72, len: 1.35, amp: 0, w: 1, ph: 0 }, 0, 0); W.smash(3, 0, 0); abi.g.visible = true; for (const p of folk) p.g.visible = true; gags.all((o) => { o.visible = true; }); const odd = [W.masa(), W.bank()]; odd.push(W.cop(), W.maket()); scene.add(...odd); for (const o of W.places) o.visible = true; await comp.compile(); scene.remove(...odd); W.now = ''; W.place('sokak'); W.places[5].visible = W.places[6].visible = false; gags.clear(); for (const p of folk) p.g.visible = false; W.sweep(); abi.g.visible = false; $('load').hidden = true; setTimeout(() => cv.classList.add('on'), 120); $('play').hidden = false; $('ek').hidden = false; requestAnimationFrame(frame); heat();
-  } catch (e) { console.error(e); return fail(gl ? 'Oyuncular yüklenemedi. Bağlantını denetleyip sayfayı yenile.' : 'Bu oyun WebGL 2 ister. Tarayıcını güncelle ya da başka bir tarayıcıda aç.'); }
+    SIM.plan(L.boxes.slice(1), SIM.rng(3)); setLevel(); people(0); W.aim({ swing: 1, x: 0, top: 2.72, len: 1.35, amp: 0, w: 1, ph: 0 }, 0, 0); W.smash(3, 0, 0); abi.g.visible = true; for (const p of folk) p.g.visible = true; gags.all((o) => { o.visible = true; }); const odd = [W.masa(), W.bank()]; odd.push(W.cop(), W.maket()); scene.add(...odd); for (const o of W.places) o.visible = true; iz('son hazırlık'); await soon(comp.compile(), 3000); scene.remove(...odd); W.now = ''; W.place('sokak'); W.places[5].visible = W.places[6].visible = false; gags.clear(); for (const p of folk) p.g.visible = false; W.sweep(); abi.g.visible = false; iz(''); $('load').hidden = true; setTimeout(() => cv.classList.add('on'), 120); $('play').hidden = false; $('ek').hidden = false; requestAnimationFrame(frame); heat();
+  } catch (e) { console.error(e); return fail(window.WebGL2RenderingContext ? 'Oyun açılamadı. Sayfayı yenile. (' + String(e?.message || e).slice(0, 90) + ')' : 'Bu oyun WebGL 2 ister. Tarayıcını güncelle ya da başka bir tarayıcıda aç.'); }
 })();
