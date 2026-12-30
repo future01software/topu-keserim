@@ -112,7 +112,7 @@ export function venues(scene, S, SIM, low) {
   S.place = (k) => {
     if (S.now === k) return; S.now = k; const o = MOOD[k], open = k === 'okul' || k === 'hali';
     S.town.visible = !open; for (const s of [-1, 1]) { S.sides[s].position.x = open ? s * 7.5 : 0; } S.road.visible = !open;
-    for (const q of ['okul', 'hali']) G[q].visible = far[q].visible = q === k; rain.visible = k === 'yagmur'; S.U.kWet.value = k === 'yagmur' ? 1 : 0;
+    for (const q of ['okul', 'hali']) G[q].visible = far[q].visible = q === k; rain.visible = k === 'yagmur'; S.U.kWet.value = S.U.kPud.value = k === 'yagmur' ? 1 : 0;
     // Kale: sokakta kepenk, yağmurda tahta kapı, okulda hentbol kalesi, halı sahada ağlı kale
     S.face.brick.material = walls[k]; S.board.material = boards[k]; S.board.position.set(0, k === 'okul' ? 5.5 : k === 'hali' ? 4.4 : 3.06, k === 'hali' ? 1.4 : -.06); S.board.scale.setScalar(k === 'okul' ? 1.7 : k === 'hali' ? 1.3 : 1); S.chalk.material = open ? cloth : chalk0; S.chalk.position.z = open ? -.2 : k === 'yagmur' ? -.1 : -.055;
     for (const q of shut) q.visible = k === 'sokak'; wood.visible = k === 'yagmur'; for (const q of ['okul', 'hali']) S.nets[q].visible = q === k; for (const q of Object.values(S.face)) q.visible = k !== 'hali'; S.face.kasa.visible = !open; for (const q of S.panes) q.q.visible = k !== 'hali'; S.netted = open;

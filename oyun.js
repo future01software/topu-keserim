@@ -103,7 +103,7 @@ function starRow(n) { const e = document.createElement('div'); e.className = 'yi
 function say(a, b) { const e = $('say'); e.textContent = ''; e.classList.remove('pop'); if (a) { const q = document.createElement('b'); q.textContent = a; e.append(q); } const s = document.createElement('span'); s.textContent = b || ''; e.append(s); void e.offsetWidth; e.classList.add('pop'); }
 
 /* ---------- Sahne ---------- */
-let gags, gag = null, gl, scene, camera, comp, casts, W, ball, ballSpin = new THREE.Quaternion(), wall = [], keeper, kicker, things = [], simits = [], ribbon, sparks, shards, bits = [], mirror, ratio, path, tip;
+let under, gags, gag = null, gl, scene, camera, comp, casts, W, ball, ballSpin = new THREE.Quaternion(), wall = [], keeper, kicker, things = [], simits = [], ribbon, sparks, shards, bits = [], mirror, ratio, path, tip;
 // Mahalle kıyafeti: forma yok, herkes evden çıktığı gibi
 const TEE = [['a', { shirt: '#c8bfae', trim: '#394a63', shorts: '#4b5667', socks: '#e2ded6', shoes: '#2a2b30', style: 'cizgi', seed: 1 }], ['b', { shirt: '#d9d4c8', trim: '#a2492f', shorts: '#3b3a35', socks: '#d9d5cc', shoes: '#8c2f27', style: 'cizgi', seed: 2 }], ['c', { shirt: '#3d5547', trim: '#22302a', shorts: '#8b7a5e', socks: '#cfcac0', shoes: '#c9c4ba', seed: 3 }], ['a', { shirt: '#7d3a33', trim: '#26222a', shorts: '#2c3442', socks: '#e2ded6', shoes: '#a9a49a', style: 'ekose', seed: 4 }], ['b', { shirt: '#8e8a80', trim: '#555', shorts: '#5d6b7a', socks: '#2a2a2e', shoes: '#26262a', seed: 5 }]];
 const NEIGH = [['a', { shirt: '#e4e0d6', trim: '#999', shorts: '#3a3f4d', socks: '#ddd', shoes: '#4a3a30', seed: 6 }], ['c', { shirt: '#5b7391', trim: '#dfe4ea', shorts: '#5b7391', socks: '#ddd', shoes: '#4a3a30', style: 'cizgi', seed: 7 }], ['b', { shirt: '#7a5a3a', trim: '#2f3b2c', shorts: '#333', socks: '#ddd', shoes: '#333', style: 'ekose', seed: 8 }]];
@@ -114,7 +114,9 @@ function build() {
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(55, 1, .08, 260); mirror = new THREE.PerspectiveCamera(); W = venues(scene, street(scene, SIM, low), SIM, low);
   const pm = new THREE.PMREMGenerator(gl); W.envs = [0, 1, 2, 3].map((k) => { W.sky.mood.value = k; return pm.fromScene(W.envScene, .02, .1, 100).texture; }); W.place('sokak');
   mirror.userData.sade = true; comp = pipeline(gl, scene, camera, hafif ? 0 : 4); setTimeout(() => { scene.traverse((o) => { if (o.name === 'eyes' || o.name === 'brows' || o === W.face.cerceve || o === W.face.ao || o === W.face.trim) tiny.push(o); }); for (const g of [W.town, W.sides[-1], W.sides[1]]) for (const o of g.children) if (o.isMesh && [W.M.ao, W.M.frame, W.M.steel, W.M.dark].includes(o.material)) tiny.push(o); }); for (const l of (casts = [W.key, ...W.lamps.map((g) => g.children[0])].filter((q) => q.castShadow))) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; }
-  ball = new THREE.Mesh(); ball.castShadow = true; scene.add(ball); photo(); wear(save.b);
+  ball = new THREE.Mesh(); ball.castShadow = true; scene.add(ball);
+  // Topun altındaki temas gölgesi: yükseldikçe büyür ve silinir
+  { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 2, 32, 32, 32); f.addColorStop(0, 'rgba(0,0,0,.9)'); f.addColorStop(.45, 'rgba(0,0,0,.5)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); under = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); under.rotation.x = -Math.PI / 2; under.renderOrder = 1; scene.add(under); } photo(); wear(save.b);
   for (const [l, k] of TEE) { const p = new H.Person(l, k); scene.add(p.g); wall.push(p); }
   kicker = new H.Person('c', outfit()); scene.add(kicker.g);
   keeper = kal = new H.Person('k', { shirt: '#5c6068', sleeve: '#5c6068', trim: '#c9a24a', shorts: '#23262d', socks: '#d8d4ca', shoes: '#33353b', gloves: '#c08a3c', style: 'baski', seed: 10 }); scene.add(keeper.g);
@@ -494,6 +496,14 @@ let work = 0;
 let wide = 0, last = 0, slow = 1, fw = 0, fh = 0, fr = 0, sum = 0, cnt = 0, refl = 1;
 const bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
 function roll(px, py, pz) { ax.set(X(S.x - px), S.y - py, S.z - pz); const d = ax.length(); if (d < 1e-5) return; { ax.set(ax.z * (1 - Math.min(.8, Math.abs(S.wx))), -S.wx * d * 2.2, -ax.x).normalize(); ballSpin.premultiply(q.setFromAxisAngle(ax, d * (2.4 + Math.abs(S.wx) * 2))); } trail.push([X(S.x), S.y, S.z, Math.abs(S.wx) > .22 && !S.hit]); if (trail.length > 26) trail.shift(); }
+// Top yere değer, içine girmez. Yamuk toplarda (karpuz, patlak, kutu, gazete, çorap) yere bakan en alt nokta aranır
+const flat = new THREE.Vector3();
+function settle() {
+  const b = ball.position; if (S.done !== 'gol' && S.hit !== 'cam') b.z = Math.min(b.z, Math.max(S.z, L.D - R)); if (b.y > R * 2.5) return; let low = R;
+  if (['karpuz', 'patlak', 'kutu', 'gazete', 'corap'].includes(cur())) { flat.set(0, 1, 0).applyQuaternion(ax4.copy(ball.quaternion).invert()); const a = ball.geometry.attributes.position.array; low = 0; for (let i = 0; i < a.length; i += 3) low = Math.max(low, -(a[i] * flat.x + a[i + 1] * flat.y + a[i + 2] * flat.z)); }
+  b.y = Math.max(b.y + (low - R) * clamp((R * 2.5 - b.y) / (R * 1.5), 0, 1), low + .004);
+}
+const ax4 = new THREE.Quaternion();
 // Ekran karelerinin aralığı oynar; oyun zamanı ortalamayla akar, aradaki fark yavaşça kapanır. Böylece top hızlanıp yavaşlamaz
 let beat = 1 / 60, owe = 0;
 function flow(raw) { if (raw > .25) { owe = 0; return beat; } beat += (raw - beat) * .15; owe = clamp(owe + raw - beat, -.05, .12); const d = clamp(beat + owe * .2, .004, .1); owe -= d - beat; return d; }
@@ -523,7 +533,9 @@ function frame(now) {
   const menu = mode === 'menu' || mode === 'over'; ball.position.set(X(S.x), Math.max(S.y, R), S.z); if (mode === 'aim' || mode === 'run' || menu) ball.position.set(X(L.x0), R, 0); ball.quaternion.copy(ballSpin);
   // Yavaş çekimde kare ile fizik adımı arasında kalan yol
   if ((mode === 'fly' || mode === 'replay') && !S.done) ball.position.add(ax.set(X(S.vx), S.y > R + .01 ? S.vy : 0, S.vz).multiplyScalar(acc));
+  settle();
   if (S.hit === 'cam') { const g = S.t - S.hitT + (mode === 'result' ? resT : 0); ball.position.z = L.D + g * 5; ball.visible = g < .16; } else ball.visible = true;
+  { const h = Math.max(0, ball.position.y - R); under.visible = ball.visible && h < 1.6 && ball.position.z < L.D; under.position.set(ball.position.x, .014, ball.position.z); under.scale.setScalar(R * (2.5 + h * 1.4)); under.material.opacity = .85 * (1 - h / 1.6) ** 2; }
   W.aim(L.target, S.clock + aimT, S.tgt ? aimT : 0); people(dt); kicker.g.visible = !menu; if (menu && !calm) { ballSpin.premultiply(q.setFromAxisAngle(ax.set(0, 1, 0), dt * .35)); } neighbours(dt); if (W.fall(dt * slomo) && Math.random() < .5) tone(2600 + Math.random() * 2600, .12, .05, 'triangle', 2000); simits.forEach((m, i) => { const p = L.simits[i]; m.visible = !S.got[i]; m.position.set(X(p.x), p.y + Math.sin(time * 2 + i) * .05, p.z); m.rotation.y = time * 1.1 + i; });
 
   const w = innerWidth, h = innerHeight; if (fw !== w || fh !== h) { fw = w; fh = h; gl.setPixelRatio(ratio); gl.setSize(w, h, false); comp.size(Math.floor(w * ratio), Math.floor(h * ratio)); const k = Math.min(1, (low ? 440 : 640) / Math.max(w, h)); W.ref.setSize(Math.round(w * k), Math.round(h * k)); }
@@ -538,10 +550,10 @@ let tiny = [];
 function draw() {
   // Gölgeler sırayla, yansıma iki karede bir yenilenir. Telefonda bir kareye yalnız bir ek iş düşer ki kareler eşit sürsün
   fr++; const fly = mode === 'fly' || mode === 'replay'; casts.forEach((l, i) => { if (l.intensity > 0 && (low ? (i ? !fly && fr % 4 === 2 : fr % (fly ? 2 : 4) === 0) : i ? fr % 4 === i * 2 - 1 : fr % 2 === 0)) l.shadow.needsUpdate = true; });
-  H.ready(gl, scene); const wet = W.road.visible, drops = W.places[4].visible; if (refl && wet && fr % 2) {
+  H.ready(gl, scene); const wet = W.road.visible && W.U.kPud.value > 0, drops = W.places[4].visible; if (refl && wet && fr % 2) {
     mirror.position.copy(camera.position); mirror.position.y *= -1; mirror.up.set(0, -1, 0); ps.set(look.x, -look.y, look.z); mirror.lookAt(ps); mirror.projectionMatrix.copy(camera.projectionMatrix); mirror.projectionMatrixInverse.copy(camera.projectionMatrixInverse); mirror.updateMatrixWorld(); mirror.matrixWorldInverse.copy(mirror.matrixWorld).invert();
     W.U.mRef.value.copy(bias).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse); W.road.visible = W.spot.visible = W.places[4].visible = false; const off = tiny.filter((o) => o.visible); for (const o of off) o.visible = false; gl.setRenderTarget(W.ref); gl.clear(); gl.render(scene, mirror); gl.setRenderTarget(null); for (const o of off) o.visible = true; W.road.visible = W.spot.visible = true; W.places[4].visible = drops;
-  } W.U.kRef.value = refl; comp.render(calm ? 0 : (fr % 60) * 1.7); H.rest(scene);
+  } W.U.kRef.value = wet ? refl : 0; comp.render(calm ? 0 : (fr % 60) * 1.7); H.rest(scene);
 }
 
 // Telefon belleği yetmeyip ekran kartı bağlantısını koparırsa sayfa bir kez hafif ayarla yeniden açılır

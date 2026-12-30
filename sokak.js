@@ -146,13 +146,13 @@ export function street(scene, SIM, low) {
 
   /* Zemin: ıslak asfalt, aynalı su birikintileri */
   const ref = (S.ref = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }));
-  const U = { tRef: { value: ref.texture }, mRef: { value: new THREE.Matrix4() }, tPud: { value: D.puddles() }, kRef: { value: 1 }, kWet: { value: 0 }, tim: { value: 0 } };
+  const U = { tRef: { value: ref.texture }, mRef: { value: new THREE.Matrix4() }, tPud: { value: D.puddles() }, kRef: { value: 1 }, kWet: { value: 0 }, kPud: { value: 0 }, tim: { value: 0 } };
   const am = std({ ...T.asphalt, normalScale: new THREE.Vector2(1.1, 1.1), color: '#b9bcc4' });
   am.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 mRef;varying vec4 vRef;varying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vRef=mRef*vec4(vWp,1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRef,tPud;uniform float kRef,kWet,tim;varying vec4 vRef;varying vec3 vWp;')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nvec3 pud=texture2D(tPud,vWp.xz*.085).rgb;float wet=clamp(pud.r+kWet*smoothstep(.36,.48,pud.b),0.,1.);float damp=max(smoothstep(.30,.60,pud.b),kWet);diffuseColor.rgb*=mix(1.,.42,max(wet,damp*.7));roughnessFactor=mix(roughnessFactor*mix(1.,.72,damp),.08,wet);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tRef,tPud;uniform float kRef,kWet,kPud,tim;varying vec4 vRef;varying vec3 vWp;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nvec3 pud=texture2D(tPud,vWp.xz*.085).rgb;float wet=clamp(pud.r*kPud+kWet*smoothstep(.36,.48,pud.b),0.,1.);float damp=max(smoothstep(.30,.60,pud.b)*kPud,kWet);diffuseColor.rgb*=mix(1.,.42,max(wet,damp*.7));roughnessFactor=mix(roughnessFactor*mix(1.,.72,damp),.08,wet);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nvec2 rp=vec2(0.);if(kWet>.5){for(int k=0;k<2;k++){vec2 g=vWp.xz*(k==0?2.6:3.7)+float(k)*7.3,c=floor(g),f=fract(g)-.5;float h=fract(sin(dot(c,vec2(41.3,289.1)))*43758.5),a=fract(tim*1.3+h),d=length(f);rp+=f/max(d,.02)*sin((d-a*.5)*42.)*smoothstep(.09,.0,abs(d-a*.5))*(1.-a);}}normal=normalize(mix(normal,normalize(vNormal),wet*.96)+(viewMatrix*vec4(rp.x,0.,rp.y,0.)).xyz*.22);')
       .replace('#include <opaque_fragment>', 'vec2 rv=vRef.xy/vRef.w+(texture2D(normalMap,vNormalMapUv).xy-.5)*mix(.11,.012,wet);float fr=pow(1.-max(dot(normalize(vViewPosition),normalize(vNormal)),0.),3.);vec3 rc=texture(tRef,rv,mix(4.2,.6,wet)).rgb;outgoingLight+=rc*kRef*mix(.05+.42*damp*fr,.16+.84*fr,wet);\n#include <opaque_fragment>');
   };
