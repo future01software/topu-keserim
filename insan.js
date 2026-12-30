@@ -12,12 +12,14 @@ const LOOK = {
 };
 const models = {}, tex = {}; let ao, clips, data, bones, folds;
 
+// Telefonda büyük resimler yarı boya iner; ekranda zaten küçük görünürler, bellek ise dört kat azalır
+function half(t, max) { const m = t.image; if (!touch || m.width <= max) return t; const c = document.createElement('canvas'); c.width = max; c.height = Math.round(m.height * max / m.width); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, c.width, c.height); t.image = c; return t; }
 export async function load(tick) {
   const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader(), jobs = [];
   const get = async (f) => { const r = await fetch('assets/' + f); if (!r.ok) throw Error(f + ' ' + r.status); return r; };
   for (const n of ['player-a', 'player-b', 'player-c', 'keeper']) jobs.push(gl.loadAsync(`assets/${n}.glb`).then((g) => { models[n] = g.scene; }));
   for (const n of ['skin-light1', 'skin-light2', 'skin-dark', 'eye', 'brow-001', 'brow-006', 'hair-short01', 'hair-short02', 'hair-short04'])
-    jobs.push(tl.loadAsync(`assets/${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex[n] = t; }));
+    jobs.push(tl.loadAsync(`assets/${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex[n] = half(t, n.startsWith('skin') ? 1024 : 512); }));
   jobs.push(get('kit-ao.webp').then((r) => r.blob()).then(createImageBitmap).then((b) => { ao = b; }));
   jobs.push(get('clips.bin').then((r) => r.arrayBuffer()).then((b) => {
     const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
@@ -38,7 +40,7 @@ async function lighten() {
 // Seçmeli saçlar oyun açıldıktan sonra iner. Değerler: doku ve dokunun ortalama parlaklığını dengeleyen çarpan
 const SAC = { kisa: ['short02', 3.2], yana: ['short03', 1.7], daginik: ['short04', 3.2], gur: ['short01', 3.2], afro: ['afro01', 2.2], kut: ['bob02', 1.9], kuyruk: ['ponytail01', 1.7] }, manes = {};
 let grown = null;
-export const hairs = () => grown ||= Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/hair.glb').then((g) => { g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isSkinnedMesh) manes[o.name] = o; }); }), ...['afro01', 'bob02', 'ponytail01', 'short03'].map((n) => new THREE.TextureLoader().loadAsync(`assets/hair-${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex['hair-' + n] = t; }))]);
+export const hairs = () => grown ||= Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/hair.glb').then((g) => { g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isSkinnedMesh) manes[o.name] = o; }); }), ...['afro01', 'bob02', 'ponytail01', 'short03'].map((n) => new THREE.TextureLoader().loadAsync(`assets/hair-${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex['hair-' + n] = half(t, 512); }))]);
 const touch = matchMedia('(pointer: coarse)').matches;
 
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), W = 3 + 22 * 4;
@@ -58,7 +60,7 @@ export class Person {
     this.g = new THREE.Group(); this.body = clone(models[m]); this.tilt = new THREE.Group(); this.tilt.add(this.body); this.g.add(this.tilt);
     const M = {
       skin: touch ? new THREE.MeshStandardMaterial({ map: tex[skin], roughness: .52 }) : new THREE.MeshPhysicalMaterial({ map: tex[skin], roughness: .52, sheen: .25, sheenRoughness: .5, sheenColor: new THREE.Color('#ff9a78') }),
-      kit: new THREE.MeshStandardMaterial({ map: D.kit({ ...kit, skin: { 'skin-light1': '#dfa883', 'skin-light2': '#c99c78', 'skin-dark': '#5a3524' }[skin] }, ao), normalMap: folds, normalScale: new THREE.Vector2(.5, .5), roughness: .84, side: THREE.DoubleSide }),
+      kit: new THREE.MeshStandardMaterial({ map: D.kit({ ...kit, ufak: touch, skin: { 'skin-light1': '#dfa883', 'skin-light2': '#c99c78', 'skin-dark': '#5a3524' }[skin] }, ao), normalMap: folds, normalScale: new THREE.Vector2(.5, .5), roughness: .84, side: THREE.DoubleSide }),
       eyes: new THREE.MeshStandardMaterial({ map: tex.eye, roughness: .12 }),
       brows: new THREE.MeshStandardMaterial({ map: tex[brow], transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
       hair: hair && new THREE.MeshStandardMaterial({ map: tex[hair], alphaTest: .45, side: THREE.DoubleSide, roughness: .6 }),

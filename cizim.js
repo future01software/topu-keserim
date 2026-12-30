@@ -40,12 +40,28 @@ c=gl_FragColor.rgb*(1.-r*.62);float l=dot(c,vec3(.3,.6,.1));c=mix(c,c*vec3(.94,.
 }
 
 // Kıpırdamayan parçaları malzemesine göre tek nesnede toplar; ekran kartına giden çağrı azalır. keep: ayrı kalacak nesneler
+// Yalnız rengi ayrı olan malzemeler tek malzemede birleşir, renk köşelere yazılır. Işıyan, saydam ve özel malzemeler olduğu gibi kalır
+const alike = new Map();
+function kin(m) {
+  if (m.type !== 'MeshStandardMaterial' || m.emissive.getHex() || m.emissiveMap || m.transparent || m.vertexColors || m.alphaTest || Object.hasOwn(m, 'onBeforeCompile')) return m.uuid;
+  return ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'bumpMap'].map((k) => m[k]?.uuid || '').concat(m.side, m.normalScale.x, m.normalScale.y, m.bumpScale, m.aoMapIntensity, m.envMapIntensity, m.flatShading, m.polygonOffset, Math.round(m.roughness * 5), Math.round(m.metalness * 3)).join();
+}
 export function bake(g, keep = [], deep = true) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), sets = new Map(), old = [];
-  const walk = (o) => { if (keep.includes(o) || !o.visible) return; if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.children.length) { const k = [o.material.uuid, o.castShadow, o.receiveShadow, o.renderOrder, Object.keys(o.geometry.attributes).sort()].join(); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o); } if (deep) for (const c of o.children) walk(c); }; for (const c of g.children) walk(c);
-  for (const l of sets.values()) { if (l.length < 2) continue; const parts = l.map((o) => { const q = o.geometry.clone(), m = inv.clone().multiply(o.matrixWorld); q.applyMatrix4(m); if (!q.index) q.setIndex([...Array(q.attributes.position.count).keys()]); if (m.determinant() < 0) { const a = q.index.array; for (let i = 0; i < a.length; i += 3) [a[i], a[i + 1]] = [a[i + 1], a[i]]; } q.morphAttributes = {}; return q; }), one = mergeGeometries(parts); if (!one) continue; const f = l[0], n = new THREE.Mesh(one, f.material); n.castShadow = f.castShadow; n.receiveShadow = f.receiveShadow; n.renderOrder = f.renderOrder; g.add(n); old.push(...l); }
+  const walk = (o) => { if (keep.includes(o) || !o.visible) return; if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && !o.children.length && !o.geometry.attributes.color) { const k = [kin(o.material), o.castShadow, o.receiveShadow, o.renderOrder, Object.keys(o.geometry.attributes).sort()].join(); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o); } if (deep) for (const c of o.children) walk(c); }; for (const c of g.children) walk(c);
+  for (const l of sets.values()) {
+    if (l.length < 2) continue; const mix = l.some((o) => o.material !== l[0].material);
+    const parts = l.map((o) => {
+      const q = o.geometry.clone(), m = inv.clone().multiply(o.matrixWorld); q.applyMatrix4(m); if (!q.index) q.setIndex([...Array(q.attributes.position.count).keys()]); if (m.determinant() < 0) { const a = q.index.array; for (let i = 0; i < a.length; i += 3) [a[i], a[i + 1]] = [a[i + 1], a[i]]; } q.morphAttributes = {};
+      if (mix) { const n = q.attributes.position.count, c = new Float32Array(n * 3), k = o.material.color; for (let i = 0; i < n; i++) c.set([k.r, k.g, k.b], i * 3); q.setAttribute('color', new THREE.BufferAttribute(c, 3)); } return q;
+    }), one = mergeGeometries(parts); if (!one) continue; const f = l[0]; let mat = f.material;
+    if (mix) { const k = kin(mat); if (!alike.has(k)) { const w = mat.clone(); w.color.set(1, 1, 1); w.vertexColors = true; alike.set(k, w); } mat = alike.get(k); }
+    const n = new THREE.Mesh(one, mat); n.castShadow = f.castShadow; n.receiveShadow = f.receiveShadow; n.renderOrder = f.renderOrder; g.add(n); old.push(...l);
+  }
   for (const o of old) o.removeFromParent(); return g;
 }
+// Saydam ve çift yüzlü parça tek geçişte çizilir; iki geçiş her karede malzemeyi yeniden hazırlatır
+export const single = (g) => g.traverse((o) => { for (const m of [o.material].flat()) if (m?.transparent) m.forceSinglePass = true; });
 
 // Gölgeyi atan bütün parçalar tek vekilde birleşir. Vekil yalnız gölge haritasına çizilir, ekranda boş geçer
 const shadeM = new THREE.MeshBasicMaterial();

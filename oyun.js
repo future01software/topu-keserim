@@ -1,6 +1,6 @@
 // Oyun akışı, kamera, ses ve çizim. Kurallar index.html içindeki SIM'dedir.
 import * as THREE from 'three';
-import { pipeline, bake } from './cizim.js';
+import { pipeline, bake, single } from './cizim.js';
 import * as D from './doku.js';
 import * as H from './insan.js';
 import { street, X } from './sokak.js';
@@ -31,7 +31,7 @@ function quiet() {
   if (!navigator.audioSession && /iP(hone|ad|od)/.test(navigator.userAgent) && !hush) { const n = 800, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), w = (i, t) => [...t].forEach((c, k) => { b[i + k] = c.charCodeAt(0); }); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); hush = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); hush.loop = true; }
   if (hush?.paused) hush.play().catch(() => {});
   // Okuma sesi de ilk kez dokunuş içinde açılmalı
-  if (!said) { said = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch { /* okuma sesi yok */ } }
+  if (!said && reads) { said = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch { /* okuma sesi yok */ } }
 }
 for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, () => { wake(); quiet(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPause(true); hush?.pause(); ac?.suspend().catch(() => {}); } else if (!paused) ac?.resume().catch(() => {}); });
@@ -114,7 +114,7 @@ function build() {
   gl = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
   gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.4; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.info.autoReset = true;
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(55, 1, .08, 260); mirror = new THREE.PerspectiveCamera(); W = venues(scene, street(scene, SIM, low), SIM, low);
-  const pm = new THREE.PMREMGenerator(gl); W.envs = [0, 1, 2, 3].map((k) => { W.sky.mood.value = k; return pm.fromScene(W.envScene, .02, .1, 100).texture; }); W.place('sokak');
+  const pm = new THREE.PMREMGenerator(gl); W.envs = [0, 1, 2, 3].map((k) => { W.sky.mood.value = k; return pm.fromScene(W.envScene, .02, .1, 100).texture; }); W.place('sokak'); pm.dispose();
   mirror.userData.sade = true; comp = pipeline(gl, scene, camera, hafif ? 0 : 4); setTimeout(() => { scene.traverse((o) => { if (o.name === 'eyes' || o.name === 'brows' || o === W.face.cerceve || o === W.face.ao || o === W.face.trim) tiny.push(o); }); for (const g of [W.town, W.sides[-1], W.sides[1]]) for (const o of g.children) if (o.isMesh && [W.M.ao, W.M.frame, W.M.steel, W.M.dark].includes(o.material)) tiny.push(o); }); for (const l of (casts = [W.key, ...W.lamps.map((g) => g.children[0])].filter((q) => q.castShadow))) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; }
   ball = new THREE.Mesh(); ball.castShadow = true; scene.add(ball);
   // Topun altındaki temas gölgesi: yükseldikçe büyür ve silinir
@@ -205,7 +205,7 @@ function setLevel() {
   }
   for (const h of L.sheets) { const g = W.sheet(h); scene.add(g); things.push({ h, g }); }
   for (const p of L.simits) { const m = new THREE.Mesh(W.torus, W.bun); m.castShadow = true; scene.add(m); simits.push(m); }
-  bits = [];
+  bits = []; single(scene); if (slimmed) slim();
 }
 function next(n) {
   const round = duo ? duo.k >> 1 : 0, was = L.mek, at = duo ? round : Math.floor(n / 3), mek = PLACES[opt.yer] ? opt.yer : ORDER[at % 4], late = duo ? round % 2 === 1 : n >= 2 && n % 3 === 2, bag = [...GIFT].sort((a, b) => (SIM.rng(seed + GIFT.indexOf(a) * 97)() - SIM.rng(seed + GIFT.indexOf(b) * 97)())), sur = late ? bag[(duo ? round >> 1 : (n - 2) / 3) % 3] : null;
@@ -226,7 +226,7 @@ function turnTo() {
 }
 function ready() { $('pass').hidden = true; $('hud').hidden = false; clock = 3 + (duo.k >> 1); aimAge = 0; begun = false; document.activeElement?.blur(); const s = { altin: ['Altın vuruş!', 'Bu topun puanı üç katı'], abi: ['Abi kalede!', 'Geçersen 150 puan fazladan'], poyraz: ['Poyraz!', from] }[L.sur]; if (s) say(...s); else say('', from); }
 /* ---------- Duraklatma ve menüye dönüş ---------- */
-function setPause(v) { if (v && (!playing() || paused || busy())) return; paused = v; $('pause').hidden = !v; if (v) { $('hud').hidden = true; pen = null; ptr = null; input = { x: 0, y: 0 }; keys = {}; $('stick').hidden = true; try { speechSynthesis.cancel(); } catch { /* okuma sesi yok */ } for (const a of Object.values(clipsA)) a.pause(); ac?.suspend().catch(() => {}); $('resume').focus({ preventScroll: true }); } else { $('hud').hidden = mode === 'replay'; ac?.resume().catch(() => {}); document.activeElement?.blur(); } }
+function setPause(v) { if (v && (!playing() || paused || busy())) return; paused = v; $('pause').hidden = !v; if (v) { $('hud').hidden = true; pen = null; ptr = null; input = { x: 0, y: 0 }; keys = {}; $('stick').hidden = true; if (reads) try { speechSynthesis.cancel(); } catch { /* okuma sesi yok */ } for (const a of Object.values(clipsA)) a.pause(); ac?.suspend().catch(() => {}); $('resume').focus({ preventScroll: true }); } else { $('hud').hidden = mode === 'replay'; ac?.resume().catch(() => {}); document.activeElement?.blur(); } }
 // Süren sahneyi bırakır: sevinç, tekrar, kızan komşular
 function calm0() { rep = null; cheer = false; act = null; chat = []; anger = null; $('talk').textContent = $('ogut').textContent = ''; $('tekrar').hidden = true; endGag(); if (held) held.visible = false; for (const p of folk) p.g.visible = false; kicker.hold(0, 0, 0, new THREE.Quaternion()); kicker.tilt.position.set(0, 0, 0); kicker.body.position.set(0, 0, 0); say('', ''); }
 function goMenu() { setPause(false); calm0(); duo = null; L.sur = null; L.wind = 0; skin(); dress(); W.sweep(); S = SIM.shot(L, clock, save.b); trail = []; mode = 'menu'; ambient(); for (const i of PANELS) { $(i).hidden = i !== 'menu'; $(i).inert = false; } $('hud').hidden = $('bar').hidden = true; showBest(); $('play').focus({ preventScroll: true }); }
@@ -317,10 +317,13 @@ function endGag() { gag = null; gags.clear(); }
 const YELL = [['kim-kirdi', 'Lan kim kırdı bu camı?!'], ['keserim', 'Topu keserim ha, keserim!'], ['nas-nas', 'Naş naş! Gidin kendi sokağınızda oynayın!'], ['babani-cagir', 'Çağır lan babanı, gelsin!'], ['yeni-taktim', 'Daha dün taktırdım o camı be!'], ['bu-saatte', 'Bu saatte top mu oynanır lan?!'], ['kac-kere', 'Kaç kere dedim size, kaç kere!'], ['iniyorum', 'Bekle lan orda, iniyorum aşağı!'], ['parasini', 'Kim ödeyecek lan bunun parasını?!']];
 const clipsA = {}; fetch('ses/liste.json').then((r) => r.ok ? r.json() : []).then((l) => l.forEach((n) => { clipsA[n] = new Audio(`ses/${n}.mp3`); clipsA[n].preload = 'auto'; })).catch(() => {});
 // Yeni söz eskisini keser; sıraya giren sözler olayın çok gerisinde kalırdı
+// Telefonda cihazın okuma sesi kullanılmaz: başlatmak ve kesmek oyunu durdurabiliyor. Sözler yazıyla görünür, kayıt gelince kayıt çalar. Denemek için adrese ?soz
+const reads = !low || /[?&]soz/.test(location.search);
 let speakT = 0, turk = null, lead = low ? .25 : .08, lastV = 0; try { speechSynthesis.addEventListener('voiceschanged', () => { turk = null; }); } catch { /* okuma sesi yok */ }
-function hushUp() { clearTimeout(speakT); try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch { /* okuma sesi yok */ } }
+function hushUp() { if (!reads) return; clearTimeout(speakT); try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch { /* okuma sesi yok */ } }
 function shout(key, text, i) {
   if (mute) return; for (const a of Object.values(clipsA)) if (i === 1 && !a.paused && !anger) a.pause(); if (clipsA[key]) { clipsA[key].currentTime = 0; clipsA[key].play().catch(() => {}); return; }
+  if (!reads) return;
   try {
     // Ses listesi her sözde yeniden sorulmaz, telefonda bu da bekletir
     if (!turk) { const all = speechSynthesis.getVoices(), tr = all.filter((q) => q.lang.startsWith('tr')); if (all.length) turk = tr; } if (turk && !turk.length) return;
@@ -488,7 +491,7 @@ function people(dt) {
       p.hand('R', -.2, 1.0, .32, -1, -.8, -.4); if (c.stop) p.hand('L', .34, 1.3 + call * .28, .42, 1, -.6, -.2); else p.hand('L', .2, 1.0, .32, 1, -.8, -.4);
       p.at(X(c.x - sn * 1.3), 0, c.z - cs * 1.3, -c.a); if (t === things.find((o) => o.man)) { W.warm.position.set(X(c.x), 1.7, c.z); W.warm.intensity = 4; }
     }
-    else if (t.h) { const m = t.g.cloth, a = m.geometry.attributes.position, h = m.home, hit = S.hit === 'camasir' && Math.abs(S.z - t.h.z) < 1.2, H2 = (t.h.top - t.h.bot) / 2; for (let i = 0; i < a.count; i++) { const x = h[i * 3], y = h[i * 3 + 1], d = (H2 - y) / (2 * H2); let z = (Math.sin(x * 5.2 + t.h.z) * .035 + Math.sin(x * 11 + 1) * .012) * (.35 + d) + Math.sin(time * 1.7 + x * 1.6 + t.h.z) * .10 * d * d + Math.sin(time * 2.9 + x * 3.1) * .03 * d; const gs = L.wind ? SIM.gust(L, S.clock) * .25 : 0, sx = -gs * .16 * d * d, sy = Math.abs(gs) * .07 * d * d; if (gs) z += Math.sin(time * 9 + x * 4 + d * 3) * .13 * d; if (hit) z += .34 * Math.exp(-((x - X(S.x - t.h.x)) ** 2) * 4 - (y + t.h.bot + H2 - S.y) ** 2 * 4) * Math.exp(-(S.t - S.hitT) * 2); a.setXYZ(i, x + sx, y + sy - Math.cos(x * 5.2 + t.h.z) * .01, z); } a.needsUpdate = true; m.geometry.computeVertexNormals(); }
+    else if (t.h) { if (low && fr % 2) continue; const m = t.g.cloth, a = m.geometry.attributes.position, h = m.home, hit = S.hit === 'camasir' && Math.abs(S.z - t.h.z) < 1.2, H2 = (t.h.top - t.h.bot) / 2; for (let i = 0; i < a.count; i++) { const x = h[i * 3], y = h[i * 3 + 1], d = (H2 - y) / (2 * H2); let z = (Math.sin(x * 5.2 + t.h.z) * .035 + Math.sin(x * 11 + 1) * .012) * (.35 + d) + Math.sin(time * 1.7 + x * 1.6 + t.h.z) * .10 * d * d + Math.sin(time * 2.9 + x * 3.1) * .03 * d; const gs = L.wind ? SIM.gust(L, S.clock) * .25 : 0, sx = -gs * .16 * d * d, sy = Math.abs(gs) * .07 * d * d; if (gs) z += Math.sin(time * 9 + x * 4 + d * 3) * .13 * d; if (hit) z += .34 * Math.exp(-((x - X(S.x - t.h.x)) ** 2) * 4 - (y + t.h.bot + H2 - S.y) ** 2 * 4) * Math.exp(-(S.t - S.hitT) * 2); a.setXYZ(i, x + sx, y + sy - Math.cos(x * 5.2 + t.h.z) * .01, z); } a.needsUpdate = true; m.geometry.computeVertexNormals(); }
     else if (t.g.tail) { const on = S.hit === 'car' && fly && Math.sin(time * 22) > 0; t.g.tail.forEach((m) => { m.emissiveIntensity = on ? 9 : .9; }); }
   }
 }
@@ -532,7 +535,9 @@ function pace(raw) {
 function tune() { ratio = Math.max(Math.min(1, top), top * STEPS[P0.i][0]); refl = STEPS[P0.i][1]; fw = 0; }
 // Adrese ?olc eklenirse köşede kare hızı ve ayar yazar
 let meter = null, worst = 0;
-if (/[?&]olc/.test(location.search)) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:8px;bottom:8px;font:600 14px monospace;background:#000b;color:#fff;padding:4px 8px;border-radius:6px;pointer-events:none;z-index:9'; document.body.append(e); meter = (a) => { e.textContent = `${(1 / a).toFixed(0)} kare, en kötü ${(worst * 1000).toFixed(0)} ms, iş ${(work / 45 * 1000).toFixed(1)} ms, ayar ${P0.i}${lock ? ' sabit30' : ''}, ${cv.width}x${cv.height}, ses ${(lag() * 1000).toFixed(0)} ms, söz ${lastV > 5 ? 'çok geç' : (lastV * 1000).toFixed(0) + ' ms'}`; worst = work = 0; }; }
+if (/[?&]olc/.test(location.search)) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:8px;bottom:8px;font:600 14px monospace;background:#000b;color:#fff;padding:4px 8px;border-radius:6px;pointer-events:none;z-index:9'; document.body.append(e); meter = (a) => { e.textContent = `${(1 / a).toFixed(0)} kare, en kötü ${(worst * 1000).toFixed(0)} ms, iş ${(work / 45 * 1000).toFixed(1)} ms, ayar ${P0.i}${lock ? ' sabit30' : ''}, ${cv.width}x${cv.height}, ses ${(lag() * 1000).toFixed(0)} ms, vuruşta ${(hitch * 1000).toFixed(0)} ms, doku ${gl.info.memory.textures}, söz ${!reads ? 'kapalı' : lastV > 5 ? 'çok geç' : (lastV * 1000).toFixed(0) + ' ms'}`; worst = work = 0; }; }
+// Son vuruştan sonraki bir saniyede en uzun süren kare
+let hitch = 0;
 let work = 0;
 let wide = 0, last = 0, slow = 1, fw = 0, fh = 0, fr = 0, sum = 0, cnt = 0, refl = 1;
 const bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
@@ -585,7 +590,7 @@ function frame(now) {
   if (menu) { const a = calm ? 0 : Math.sin(time * .22), x = X(L.x0); ce.set(x + a * .5, .42, -2.3); cl.set(x + a * .12, tall ? -1.7 : -1.75, 8); } else if (cheer && gag) { const g = gag, x = gagX(); ce.set(x - .5 + resT * .1, g.y + .18, g.z + g.far * (tall ? 1.25 : 1)); cl.set(x, g.y - (tall ? .05 : 0), g.z); if (g.cut) { g.cut = false; cam.copy(ce); look.copy(cl); } } else if (cheer) { const far = act && act[3] || 0; ce.set(X(L.x0) - .7 + resT * .12, 1.15, cheerZ + 3.5 + far); cl.set(X(L.x0), tall ? .95 : 1.0, cheerZ); } else if (mode === 'replay') replayCam(); else if (anger) { const g = W.panes[S.win]; ce.set(X(g.x * (tall ? 0 : .3)), 2.3, L.D - (tall ? 12.6 : 8.8)); cl.set(X(g.x * (tall ? 0 : .1)), tall ? 2.6 : 2.9, L.D); } else { const z = Math.min(S.z, L.D - 3.4); ce.set(X(clamp(S.x * .84 + (mode === 'aim' || mode === 'run' ? -.3 + Math.max(0, L.x0) * .35 : 0), -3.7, 3.7)), (mode === 'aim' || mode === 'run' ? 2.55 : 2.1) + S.y * .4, z - (mode === 'aim' || mode === 'run' ? 6 : 5)); cl.set(X(S.x * .74), (mode === 'aim' || mode === 'run' ? .3 : .75) + S.y * .42, z + 8); }
   const f = 1 - Math.exp(-dt * (anger ? 3.2 : mode === 'fly' ? 11 : 5)); if (mode === 'replay') { cam.copy(ce); look.lerp(cl, 1 - Math.exp(-dt * 16)); } else { cam.lerp(ce, f); look.lerp(cl, f); } if (mode === 'fly' && !anger) cam.z = Math.max(cam.z, ce.z - 1.6);
   camera.position.copy(cam); camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; camera.lookAt(look); camera.updateMatrixWorld();
-  const fz = clamp(cam.z + 9, -2, L.D - 4); W.key.position.set(9, 17, fz - 11); W.key.target.position.set(0, 0, fz); guide(ix, iy); fx(dt); W.weather(time, camera.position, L.wind && !menu ? L.wind : 0, L.D); draw(); if (meter) { worst = Math.max(worst, raw < .25 ? raw : 0); work += (performance.now() - began) / 1000; }
+  const fz = clamp(cam.z + 9, -2, L.D - 4); W.key.position.set(9, 17, fz - 11); W.key.target.position.set(0, 0, fz); guide(ix, iy); fx(dt); W.weather(time, camera.position, L.wind && !menu ? L.wind : 0, L.D); draw(); if (meter) { worst = Math.max(worst, raw < 1 ? raw : 0); if (mode === 'run') hitch = runT < .05 ? raw : Math.max(hitch, raw); else if (mode === 'fly' && S.t < 1) hitch = Math.max(hitch, raw); work += (performance.now() - began) / 1000; }
 }
 // Su birikintisinde seçilmeyen küçük parçalar
 let tiny = [];
@@ -604,6 +609,12 @@ cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { if (h
 const soon = (p, ms) => Promise.race([Promise.resolve(p).catch((e) => console.warn(e)), new Promise((f) => setTimeout(f, ms))]);
 const iz = (s) => { $('info').textContent = s ? s[0].toLocaleUpperCase('tr') + s.slice(1) : ''; };
 // Menü açıkken kalan işler: saçlar iner, öbür yerler önceden derlenip yüklenir. Yoksa ilk geçişte oyun donar
+// Ekran kartına yüklenen resmin tarayıcıdaki kopyası silinir. iPhone'da bu kopyalar belleği doldurup oyunu gittikçe yavaşlatıyordu
+let slimmed = false;
+function slim() {
+  const all = new Map(); scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const t of Object.values(m)) if (t?.isTexture && t.image && !t.isRenderTargetTexture) { if (!all.has(t.source)) all.set(t.source, new Set()); all.get(t.source).add(t); } });
+  for (const [s, l] of all) { const d = s.data; if (!(d instanceof HTMLCanvasElement || d instanceof HTMLImageElement) || !d.width) continue; if (![...l].every((t) => { const p = gl.properties.get(t); return p.__webglTexture && p.__version === t.version; })) continue; s.data = { width: d.width, height: d.height }; if (d instanceof HTMLCanvasElement) d.width = d.height = 0; }
+}
 const nap = (ms) => new Promise((f) => setTimeout(f, ms));
 async function heat() {
   const free = async () => { while (openId || pen) await nap(150); }, seen = new Set();
@@ -614,6 +625,7 @@ async function heat() {
     const list = []; visit(k, () => scene.traverse((o) => { for (const m of [o.material].flat()) if (m) for (const v of Object.values(m)) if (v?.isTexture && v.image && !v.isRenderTargetTexture && !seen.has(v)) { seen.add(v); list.push(v); } })); for (const v of list) { await free(); try { gl.initTexture(v); } catch { /* sonra yüklenir */ } await nap(10); }
     await free(); if (mode === 'menu') view(k); await nap(80);
   }
+  if (low) { slim(); slimmed = true; }
 }
 
 /* ---------- Açılış ---------- */

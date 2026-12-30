@@ -213,5 +213,7 @@ export function kit(k, ao) {
   if (k.terlik) { R(k.socks, 0, .80, .34, .2); R(k.shoes, 0, .855, .34, .06); R('#ffffff', 0, .872, .34, .006); R('#ffffff', 0, .888, .34, .006); }
   R(k.gloves || k.skin, .68, .72, .32, .28);
   g.globalCompositeOperation = 'multiply'; g.drawImage(ao, 0, 0, N, .72 * N, 0, 0, N, .72 * N);
-  const t = tex(c, true, false); t.flipY = false; return t;
+  // Uzakta duranların kıyafeti telefonda yarı boyda saklanır
+  let e = c; if (k.ufak) { const [s, q] = canvas(N / 2); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, N / 2, N / 2); c.width = c.height = 0; e = s; }
+  const t = tex(e, true, false); t.flipY = false; return t;
 }
