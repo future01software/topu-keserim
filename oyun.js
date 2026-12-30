@@ -13,13 +13,15 @@ let hafif = false; try { hafif = sessionStorage.getItem('falso.hafif') === '1'; 
 const cv = $('c'), fail = (t) => { $('info').textContent = t; $('play').hidden = true; $('load').hidden = true; };
 
 /* ---------- Ses ---------- */
+// late: sesin ileri bir ana kurulması, saniye
+let late = 0;
 let ac = null, mute = false, nb, out, hush = null, said = false, stuck = 0, heard = -1;
 // Telefonda ses ancak parmak kalkarken açılır; sessize alma anahtarı da kısa sesleri keser. Bu yüzden her dokunuşta denenir.
 const wake = () => { try {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* desteklenmiyor */ }
   // Çalıştığını söyleyip saati ilerlemeyen motor yenilenir
   if (ac && ac.currentTime === heard && ++stuck > 5) { ac.close().catch(() => {}); ac = null; } else if (ac && ac.currentTime !== heard) { stuck = 0; heard = ac.currentTime; }
-  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); stuck = 0; heard = -1; out = ac.createGain(); out.gain.value = 1.4; const c = ac.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 8; c.attack.value = .002; c.release.value = .15; out.connect(c).connect(ac.destination); }
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); stuck = 0; heard = -1; out = ac.createGain(); out.gain.value = 1.4; const c = ac.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 8; c.attack.value = .002; c.release.value = .15; out.connect(c).connect(ac.destination); }
   if (ac.state !== 'running' && !paused) { ac.resume().catch(() => {}); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(out); s.start(0); }
   if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { ac = null; } };
 function quiet() {
@@ -31,8 +33,8 @@ function quiet() {
 }
 for (const e of ['pointerup', 'touchend', 'click']) addEventListener(e, () => { wake(); quiet(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { setPause(true); hush?.pause(); ac?.suspend().catch(() => {}); } else if (!paused) ac?.resume().catch(() => {}); });
-function tone(f, t, g = .3, type = 'sine', to = f, at = 0) { if (!ac || mute) return; const o = ac.createOscillator(), v = ac.createGain(), n = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(to, n + t); v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(v).connect(out); o.start(n); o.stop(n + t); if (f < 260) tone(f * 3.2, t * .7, g * .5, 'triangle', Math.max(150, to * 3.2), at); }
-function hiss(f, t, g = .3, at = 0, type = 'bandpass') { if (!ac || mute) return; const o = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain(), n = ac.currentTime + at; o.buffer = nb; b.type = type; b.frequency.value = f; v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(b).connect(v).connect(out); o.start(n, Math.random() * .4); o.stop(n + t); }
+function tone(f, t, g = .3, type = 'sine', to = f, at = 0) { if (!ac || mute) return; const o = ac.createOscillator(), v = ac.createGain(), n = ac.currentTime + at + late; o.type = type; o.frequency.setValueAtTime(f, n); o.frequency.exponentialRampToValueAtTime(to, n + t); v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(v).connect(out); o.start(n); o.stop(n + t); if (f < 260) tone(f * 3.2, t * .7, g * .5, 'triangle', Math.max(150, to * 3.2), at); }
+function hiss(f, t, g = .3, at = 0, type = 'bandpass') { if (!ac || mute) return; const o = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain(), n = ac.currentTime + at + late; o.buffer = nb; b.type = type; b.frequency.value = f; v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(b).connect(v).connect(out); o.start(n, Math.random() * .4); o.stop(n + t); }
 // Her topun sesi: t = [başlangıç, bitiş, süre, güç, dalga, gecikme], h = [hışırtı frekansı, süre, güç, gecikme]
 const VOICE = {
   deri: { t: [[150, 45, .16, .8, 'sine']], h: [[1100, .06, .5]] }, plastik: { t: [[430, 210, .14, .5, 'triangle'], [860, 520, .07, .15, 'sine']], h: [[2200, .04, .2]] },
@@ -126,7 +128,7 @@ function build() {
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.4, 0, .6, -.2, 0, -.1, .6, 0], 3)); g.computeVertexNormals(); shards = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#cfe6ef', roughness: .05, metalness: .3, side: THREE.DoubleSide, envMapIntensity: 3 }), 60); shards.frustumCulled = false; shards.count = 0; scene.add(shards); }
   // Topun gideceği yol: noktalar ve ucundaki halka
   { path = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: .9, fog: false, depthWrite: false }), 44); path.frustumCulled = false; path.count = 0; path.setColorAt(0, new THREE.Color()); scene.add(path); tip = new THREE.Mesh(new THREE.RingGeometry(.17, .23, 32), new THREE.MeshBasicMaterial({ transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide })); tip.visible = false; scene.add(tip); }
-  ratio = top = Math.min(devicePixelRatio || 1, hafif ? 1.25 : low ? 1.75 : 2);
+  ratio = top = Math.min(devicePixelRatio || 1, hafif ? 1.25 : low ? 1.75 : 2); tune();
 }
 // Topların küçük resimleri oyunun kendi ışığıyla bir kez çizilir
 const skins = {};
@@ -211,7 +213,7 @@ function setPause(v) { if (v && (!playing() || paused || busy())) return; paused
 // Süren sahneyi bırakır: sevinç, tekrar, kızan komşular
 function calm0() { rep = null; cheer = false; act = null; chat = []; anger = null; $('talk').textContent = $('ogut').textContent = ''; $('tekrar').hidden = true; endGag(); if (held) held.visible = false; for (const p of folk) p.g.visible = false; kicker.hold(0, 0, 0, new THREE.Quaternion()); kicker.tilt.position.set(0, 0, 0); kicker.body.position.set(0, 0, 0); say('', ''); }
 function goMenu() { setPause(false); calm0(); duo = null; L.sur = null; L.wind = 0; skin(); dress(); W.sweep(); S = SIM.shot(L, clock, save.b); trail = []; mode = 'menu'; ambient(); for (const i of PANELS) { $(i).hidden = i !== 'menu'; $(i).inert = false; } $('hud').hidden = $('bar').hidden = true; showBest(); $('play').focus({ preventScroll: true }); }
-function kick() { if (mode !== 'aim' || busy()) return; chat = []; $('talk').textContent = ''; mode = 'run'; runT = 0; padOn(false); say('', ''); $('ogut').textContent = ''; }
+function kick() { if (mode !== 'aim' || busy()) return; chat = []; $('talk').textContent = ''; mode = 'run'; runT = 0; hushUp(); late = Math.max(0, RUN - clamp((ac?.outputLatency || 0) + (ac?.baseLatency || .01), .01, .15)); SND.vur(); late = 0; padOn(false); say('', ''); $('ogut').textContent = ''; }
 function finish() {
   mode = 'result'; resT = 0; aimT = 0; task('karpuz', S.got.filter(Boolean).length); if (S.hit === 'cam') task('patlak', 1); wait = S.done === 'gol' ? SEV + 2.9 : S.hit === 'cam' ? 3.8 : 1.7;
   if (S.done === 'gol') {
@@ -233,7 +235,7 @@ function replay() {
 function replayCam() { const e = rep.S0.end, k = .6 * sm(rep.z + .3, rep.z + 2.2, S.z); ce.set(X(rep.side * (rec.high ? 2.5 : 2)), rec.high ? 3.1 : .8, rep.z); cl.set(X(e.x * .7 * (1 - k) + S.x * k), (e.y * .5 + .6) * (1 - k) + S.y * k, L.D * (1 - k) + S.z * k); }
 function endReplay() { S = rep.S0; rep = null; trail = []; mode = 'result'; resT = SEV + .01; $('tekrar').hidden = true; $('bar').hidden = $('hud').hidden = false; }
 function advance() {
-  try { speechSynthesis.cancel(); } catch { /* okuma sesi yok */ }
+  hushUp();
   if (duo) { duo.k++; pre = { ...FREE }; if (duo.k < 10 || duo.k % 2 || duo.s[0] === duo.s[1]) return turnTo(); const w = duo.s[0] > duo.s[1] ? 0 : 1, d = duo; calm0(); mode = 'over'; L.sur = null; L.wind = 0; skin(); ambient(); $('hud').hidden = $('bar').hidden = true; $('total').textContent = `${opt.ad[w]} kazandı`; $('total').className = 'ad'; $('sum').textContent = `${opt.ad[0]} ${d.s[0]} puan, ${d.g[0]} gol. ${opt.ad[1]} ${d.s[1]} puan, ${d.g[1]} gol.`; $('near').textContent = `Gazozlar: ${opt.ad[1 - w]} ısmarlıyor.`; $('again').textContent = 'Rövanş'; $('over').hidden = false; [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, .12, 'triangle', f, i * .11)); $('again').focus({ preventScroll: true }); return; }
   if (lives > 0) { pre = { ...FREE }; return next(S.done === 'gol' ? L.n + 1 : L.n); }
   mode = 'over'; calm0(); L.sur = null; L.wind = 0; skin(); ambient(); $('total').className = ''; $('again').textContent = 'Bir daha'; $('hud').hidden = $('bar').hidden = true; $('over').hidden = false; const rec = score > best; if (rec) { best = score; try { localStorage.setItem('falso.best', best); } catch { /* depolama kapalı */ } }
@@ -285,9 +287,12 @@ function endGag() { gag = null; gags.clear(); }
 // ses/liste.json içinde adı geçen kayıtlar çalınır; yoksa cihazın Türkçe okuma sesi kullanılır
 const YELL = [['kim-kirdi', 'Lan kim kırdı bu camı?!'], ['keserim', 'Topu keserim ha, keserim!'], ['nas-nas', 'Naş naş! Gidin kendi sokağınızda oynayın!'], ['babani-cagir', 'Çağır lan babanı, gelsin!'], ['yeni-taktim', 'Daha dün taktırdım o camı be!'], ['bu-saatte', 'Bu saatte top mu oynanır lan?!'], ['kac-kere', 'Kaç kere dedim size, kaç kere!'], ['iniyorum', 'Bekle lan orda, iniyorum aşağı!'], ['parasini', 'Kim ödeyecek lan bunun parasını?!']];
 const clipsA = {}; fetch('ses/liste.json').then((r) => r.ok ? r.json() : []).then((l) => l.forEach((n) => { clipsA[n] = new Audio(`ses/${n}.mp3`); clipsA[n].preload = 'auto'; })).catch(() => {});
+// Yeni söz eskisini keser; sıraya giren sözler olayın çok gerisinde kalırdı
+let speakT = 0;
+function hushUp() { clearTimeout(speakT); try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch { /* okuma sesi yok */ } }
 function shout(key, text, i) {
   if (mute) return; for (const a of Object.values(clipsA)) if (i === 1 && !a.paused && !anger) a.pause(); if (clipsA[key]) { clipsA[key].currentTime = 0; clipsA[key].play().catch(() => {}); return; }
-  try { const v = speechSynthesis.getVoices().filter((q) => q.lang.startsWith('tr')); if (!v.length && speechSynthesis.getVoices().length) return; const u = new SpeechSynthesisUtterance(text); if (v.length) u.voice = v[i % v.length]; u.lang = 'tr-TR'; u.rate = 1.2; u.pitch = [.7, 1.15, .5][i]; speechSynthesis.speak(u); } catch { /* okuma sesi yok */ }
+  try { const busyV = speechSynthesis.speaking || speechSynthesis.pending; const v = speechSynthesis.getVoices().filter((q) => q.lang.startsWith('tr')); if (!v.length && speechSynthesis.getVoices().length) return; const u = new SpeechSynthesisUtterance(text); if (v.length) u.voice = v[i % v.length]; u.lang = 'tr-TR'; u.rate = 1.2; u.pitch = [.7, 1.15, .5][i]; hushUp(); speakT = setTimeout(() => speechSynthesis.speak(u), busyV ? 60 : 0); } catch { /* okuma sesi yok */ }
 }
 function outrage(win) {
   // Yalnız camı kırılan komşu çıkar, iki söz söyler
@@ -327,7 +332,7 @@ function neighbours(dt) {
 /* ---------- Girdi ---------- */
 const knob = () => { $('stick').firstElementChild.style.transform = `translate(${input.x * 42}px,${-input.y * 42}px)`; };
 cv.addEventListener('pointerdown', (e) => { if (ptr !== null) return; wake(); if (mode === 'menu' && !$('menu').hidden && !$('menu').inert && !$('play').hidden) { begin(); return; } if (mode === 'replay') { if (rep.t > .3) endReplay(); return; } if (mode === 'result') { if (resT > .35) wait = 0; return; } if (mode === 'aim') { ptr = e.pointerId; cv.setPointerCapture(ptr); pen = { p: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] }; return; } if (mode === 'fly') { ptr = e.pointerId; cv.setPointerCapture(ptr); input = { x: 0, y: 0, ox: e.clientX, oy: e.clientY }; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; knob(); } });
-cv.addEventListener('pointermove', (e) => { if (e.pointerId !== ptr) return; if (pen) { penAt(e); return; } let x = (e.clientX - input.ox) / 62, y = -(e.clientY - input.oy) / 62; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } input.x = x; input.y = y; knob(); });
+cv.addEventListener('pointermove', (e) => { if (e.pointerId !== ptr) return; if (pen) { penAt(e); return; } let x = (e.clientX - input.ox) / 62, y = -(e.clientY - input.oy) / 62; const m = Math.hypot(x, y); { const k = m ? clamp((m - .22) / .78, 0, 1) / m : 0; x *= k; y *= k; } input.x = x; input.y = y; knob(); });
 // Vuruş parmakla çizilir: ucu varış noktası, eğrisi falso, hızı sertlik. Çizerken yol ve hız canlı görünür.
 const FREE = { gx: 0, gy: 1.2, a: 0, b: 0, lob: 0, hiz: 0, yer: false }; let pre = { ...FREE }, pen = null, keyed = false;
 function padOn(v) { pen = null; keyed = false; $('bar').hidden = v; $('barad').textContent = v ? 'Hız' : 'Falso'; $('fill').v = null; }
@@ -468,21 +473,33 @@ function guide(ix, iy) {
 }
 // Ağlı kalede top içeri girer, ağa yaslanıp yere iner
 function netted(dt) { const deep = L.D + (L.mek === 'hali' ? .45 : .08); S.z += (deep - S.z) * Math.min(1, dt * 12); if (S.z > deep - .12) { S.fall = (S.fall || 0) + dt * 7; S.y = Math.max(R, S.y - S.fall * dt); } }
-// Cihaza uyum: kare yetişmezse çözünürlük, en son yansıma kısılır; rahatlayınca geri açılır.
-// Kısmak hız kazandırmıyorsa (pil tasarrufu 30 kareye kilitler) görüntü boşuna bozulmaz.
-const STEPS = [[1, 1], [.86, 1], [.74, 1], [.64, 1], [.64, 0]], P0 = { i: 0, from: 0, good: 0, wait: 4, up: 99, stuck: 0 }; let top = 1;
-function pace(a) {
-  const p = P0, was = p.i; p.up++; if (p.stuck && a < p.stuck * 1.3) { if (a < .018) p.stuck = 0; return; }
-  if (a > .0215) { p.good = 0; if (p.up < 6) { p.wait = Math.min(40, p.wait * 2); p.up = 99; } if (!p.i) p.from = a; if (p.i < STEPS.length - 1) p.i++; else if (a > p.from * .93) { p.stuck = a; p.i = 1; } }
-  else if (a < .018 && p.i && ++p.good >= p.wait) { p.i--; p.good = p.up = 0; }
-  if (p.i !== was) { ratio = Math.max(Math.min(1, top), top * STEPS[p.i][0]); refl = STEPS[p.i][1]; fw = 0; }
+// Cihaza uyum: kare yetişmezse önce çözünürlük, sonra yansıma kısılır. Yine yetişmezse oyun sabit 30 karede
+// akar; eşit aralıklı 30 kare, 40 ile 60 arasında gidip gelen kareden daha akıcı görünür. Bulunan ayar saklanır.
+const STEPS = [[1, 1], [.86, 1], [.74, 1], [.74, 0], [.62, 0]], P0 = { i: 0, from: 0, good: 0, wait: 5, up: 99, stuck: 0 }; let top = 1, lock = false, least = 1;
+try { const k = localStorage.getItem('falso.kalite'); P0.i = k === null ? (low ? 1 : 0) : clamp(+k || 0, 0, STEPS.length - 1); } catch { P0.i = low ? 1 : 0; }
+function pace(a, min) {
+  const p = P0, was = p.i, end = STEPS.length - 1; p.up++; if (p.stuck) return;
+  if (lock) { if (a > .037 && p.i < end) p.i++; }
+  // Ekranın kendisi 30'a kilitliyse (pil tasarrufu) kısmak işe yaramaz
+  else if (min > .028) { p.stuck = 1; p.i = Math.min(p.i, 1); }
+  else if (a > .0205) { p.good = 0; if (p.up < 6) { p.wait = Math.min(60, p.wait * 2); p.up = 99; } if (p.i < end) p.i++; else { lock = true; p.i = 2; } }
+  else if (a < .0176 && p.i && ++p.good >= p.wait) { p.i--; p.good = p.up = 0; }
+  if (p.i !== was) { tune(); try { localStorage.setItem('falso.kalite', p.i); } catch { /* depolama kapalı */ } }
 }
+function tune() { ratio = Math.max(Math.min(1, top), top * STEPS[P0.i][0]); refl = STEPS[P0.i][1]; fw = 0; }
+// Adrese ?olc eklenirse köşede kare hızı ve ayar yazar
+let meter = null, worst = 0;
+if (/[?&]olc/.test(location.search)) { const e = document.createElement('div'); e.style.cssText = 'position:fixed;left:8px;bottom:8px;font:600 14px monospace;background:#000b;color:#fff;padding:4px 8px;border-radius:6px;pointer-events:none;z-index:9'; document.body.append(e); meter = (a) => { e.textContent = `${(1 / a).toFixed(0)} kare, en kötü ${(worst * 1000).toFixed(0)} ms, iş ${(work / 45 * 1000).toFixed(1)} ms, ayar ${P0.i}${lock ? ' sabit30' : ''}, ${cv.width}x${cv.height}`; worst = work = 0; }; }
+let work = 0;
 let wide = 0, last = 0, slow = 1, fw = 0, fh = 0, fr = 0, sum = 0, cnt = 0, refl = 1;
 const bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
 function roll(px, py, pz) { ax.set(X(S.x - px), S.y - py, S.z - pz); const d = ax.length(); if (d < 1e-5) return; { ax.set(ax.z * (1 - Math.min(.8, Math.abs(S.wx))), -S.wx * d * 2.2, -ax.x).normalize(); ballSpin.premultiply(q.setFromAxisAngle(ax, d * (2.4 + Math.abs(S.wx) * 2))); } trail.push([X(S.x), S.y, S.z, Math.abs(S.wx) > .22 && !S.hit]); if (trail.length > 26) trail.shift(); }
+// Ekran karelerinin aralığı oynar; oyun zamanı ortalamayla akar, aradaki fark yavaşça kapanır. Böylece top hızlanıp yavaşlamaz
+let beat = 1 / 60, owe = 0;
+function flow(raw) { if (raw > .25) { owe = 0; return beat; } beat += (raw - beat) * .15; owe = clamp(owe + raw - beat, -.05, .12); const d = clamp(beat + owe * .2, .004, .1); owe -= d - beat; return d; }
 function frame(now) {
-  requestAnimationFrame(frame); if (paused && innerWidth === fw && innerHeight === fh) { last = now; return; } const raw = (now - last) / 1000 || 0, dt = paused ? 0 : Math.min(.05, raw); last = now; time += dt; const slomo = anger && anger.t < .45 ? .35 : 1;
-  if (raw < .2 && time > 3) { sum += raw; if (++cnt === 45) { pace(sum / cnt); sum = cnt = 0; } }
+  requestAnimationFrame(frame); if (paused && innerWidth === fw && innerHeight === fh) { last = now; return; } if (lock && now - last < 28) return; const began = performance.now(); const raw = Math.max(0, (now - last) / 1000 || 0); last = now; const dt = paused ? 0 : flow(raw); time += dt; const slomo = anger && anger.t < .45 ? .35 : 1;
+  if (raw < .2 && time > 3) { sum += raw; least = Math.min(least, raw); if (++cnt === 45) { pace(sum / cnt, least); meter?.(sum / cnt); sum = cnt = 0; least = 1; } }
   let ix = input.x, iy = input.y; const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0); if (kx || ky) { ix = kx; iy = ky; }
   if (L.wet || L.wind) ambient();
   if (mode === 'aim' && !busy()) {
@@ -490,9 +507,9 @@ function frame(now) {
     else { const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0), x = k('ArrowRight', 'ArrowLeft'), y = k('ArrowUp', 'ArrowDown'), c = k('KeyD', 'KeyA'), h = k('KeyW', 'KeyS'); if (x || y || c || h) { keyed = true; $('bar').hidden = false; pre.gx = clamp(pre.gx + x * dt * 2.2, -3.6, 3.6); pre.gy = clamp(pre.gy + y * dt * 1.8, R, 4.3); pre.a = clamp(pre.a - c * dt * 6, -10, 10); pre.hiz = clamp(pre.hiz + h * dt * 1.4, -1, 1); } }
   }
   if (mode === 'aim' || mode === 'menu' || mode === 'over' || mode === 'run') { clock += dt; S.clock = clock; }
-  if (mode === 'run') { runT += dt; if (runT >= RUN) { S = SIM.shot(L, clock, cur(), pre); mode = 'fly'; rec = { clock, pre: { ...pre }, in: [], nice: false }; SND.vur(); burst(L.x0, .08, 0, Math.round(10 + pre.hiz * 8), 1.4 + pre.hiz, [.25, .22, .2]); if (!calm && pre.hiz > .5) shake = .07 * pre.hiz; } }
+  if (mode === 'run') { runT += dt; if (runT >= RUN) { S = SIM.shot(L, clock, cur(), pre); mode = 'fly'; rec = { clock, pre: { ...pre }, in: [], nice: false }; burst(L.x0, .08, 0, Math.round(10 + pre.hiz * 8), 1.4 + pre.hiz, [.25, .22, .2]); if (!calm && pre.hiz > .5) shake = .07 * pre.hiz; } }
   else if (mode === 'fly') {
-    const near = !S.hit && L.D - S.z < 5; slow += ((near ? .45 : 1) - slow) * Math.min(1, dt * 12); acc += dt * slow; const px = S.x, py = S.y, pz = S.z;
+    const near = !S.hit && L.D - S.z < 5; slow += ((near ? .8 : 1) - slow) * Math.min(1, dt * 6); acc += dt * slow; const px = S.x, py = S.y, pz = S.z;
     while (acc >= SIM.STEP && !S.done) { rec.in.push([ix, iy]); SIM.step(S, ix, iy); acc -= SIM.STEP; clock += SIM.STEP; }
     roll(px, py, pz); events(); if (S.done) finish();
   } else if (mode === 'replay') {
@@ -514,13 +531,13 @@ function frame(now) {
   if (menu) { const a = calm ? 0 : Math.sin(time * .22), x = X(L.x0); ce.set(x + a * .5, .42, -2.3); cl.set(x + a * .12, tall ? -1.7 : -1.75, 8); } else if (cheer && gag) { const g = gag, x = gagX(); ce.set(x - .5 + resT * .1, g.y + .18, g.z + g.far * (tall ? 1.25 : 1)); cl.set(x, g.y - (tall ? .05 : 0), g.z); if (g.cut) { g.cut = false; cam.copy(ce); look.copy(cl); } } else if (cheer) { const far = act && act[3] || 0; ce.set(X(L.x0) - .7 + resT * .12, 1.15, cheerZ + 3.5 + far); cl.set(X(L.x0), tall ? .95 : 1.0, cheerZ); } else if (mode === 'replay') replayCam(); else if (anger) { const g = W.panes[S.win]; ce.set(X(g.x * (tall ? 0 : .3)), 2.3, L.D - (tall ? 12.6 : 8.8)); cl.set(X(g.x * (tall ? 0 : .1)), tall ? 2.6 : 2.9, L.D); } else { const z = Math.min(S.z, L.D - 3.4); ce.set(X(clamp(S.x * .84 + (mode === 'aim' || mode === 'run' ? -.3 + Math.max(0, L.x0) * .35 : 0), -3.7, 3.7)), (mode === 'aim' || mode === 'run' ? 2.55 : 2.1) + S.y * .4, z - (mode === 'aim' || mode === 'run' ? 6 : 5)); cl.set(X(S.x * .74), (mode === 'aim' || mode === 'run' ? .3 : .75) + S.y * .42, z + 8); }
   const f = 1 - Math.exp(-dt * (anger ? 3.2 : mode === 'fly' ? 11 : 5)); if (mode === 'replay') { cam.copy(ce); look.lerp(cl, 1 - Math.exp(-dt * 16)); } else { cam.lerp(ce, f); look.lerp(cl, f); } if (mode === 'fly' && !anger) cam.z = Math.max(cam.z, ce.z - 1.6);
   camera.position.copy(cam); camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; camera.lookAt(look); camera.updateMatrixWorld();
-  const fz = clamp(cam.z + 9, -2, L.D - 4); W.key.position.set(9, 17, fz - 11); W.key.target.position.set(0, 0, fz); guide(ix, iy); fx(dt); W.weather(time, camera.position, L.wind && !menu ? L.wind : 0, L.D); draw();
+  const fz = clamp(cam.z + 9, -2, L.D - 4); W.key.position.set(9, 17, fz - 11); W.key.target.position.set(0, 0, fz); guide(ix, iy); fx(dt); W.weather(time, camera.position, L.wind && !menu ? L.wind : 0, L.D); draw(); if (meter) { worst = Math.max(worst, raw < .25 ? raw : 0); work += (performance.now() - began) / 1000; }
 }
 // Su birikintisinde seçilmeyen küçük parçalar
 let tiny = [];
 function draw() {
-  // Gölgeler sırayla, yansıma iki karede bir yenilenir; gözle seçilmez
-  fr++; casts.forEach((l, i) => { if (l.intensity > 0 && (i ? fr % 4 === i * 2 - 1 : fr % 2 === 0)) l.shadow.needsUpdate = true; });
+  // Gölgeler sırayla, yansıma iki karede bir yenilenir. Telefonda bir kareye yalnız bir ek iş düşer ki kareler eşit sürsün
+  fr++; const fly = mode === 'fly' || mode === 'replay'; casts.forEach((l, i) => { if (l.intensity > 0 && (low ? (i ? !fly && fr % 4 === 2 : fr % (fly ? 2 : 4) === 0) : i ? fr % 4 === i * 2 - 1 : fr % 2 === 0)) l.shadow.needsUpdate = true; });
   H.ready(gl, scene); const wet = W.road.visible, drops = W.places[4].visible; if (refl && wet && fr % 2) {
     mirror.position.copy(camera.position); mirror.position.y *= -1; mirror.up.set(0, -1, 0); ps.set(look.x, -look.y, look.z); mirror.lookAt(ps); mirror.projectionMatrix.copy(camera.projectionMatrix); mirror.projectionMatrixInverse.copy(camera.projectionMatrixInverse); mirror.updateMatrixWorld(); mirror.matrixWorldInverse.copy(mirror.matrixWorld).invert();
     W.U.mRef.value.copy(bias).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse); W.road.visible = W.spot.visible = W.places[4].visible = false; const off = tiny.filter((o) => o.visible); for (const o of off) o.visible = false; gl.setRenderTarget(W.ref); gl.clear(); gl.render(scene, mirror); gl.setRenderTarget(null); for (const o of off) o.visible = true; W.road.visible = W.spot.visible = true; W.places[4].visible = drops;
