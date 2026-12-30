@@ -1,6 +1,6 @@
 // Atıştan önce laf atanlar, kaldırımdaki dayı, camdaki teyze ve kaçırınca verilen öğütler.
 import * as THREE from 'three';
-import { Person } from './insan.js';
+import { Person, TUT } from './insan.js';
 
 const any = (l) => l[Math.floor(Math.random() * l.length)], q = new THREE.Quaternion(), eu = new THREE.Euler();
 const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -62,8 +62,8 @@ export function crew(scene, W, mother) {
     sit(L, t, talk) {
       const p = dayi; p.g.visible = !!L.dayi; if (!L.dayi) return; const sip = sm(.1, .18, t / 7 % 1) * (1 - sm(.3, .38, t / 7 % 1)) * (1 - talk); p.at(-L.dayi.x, W.town.visible ? .09 : 0, L.dayi.z, Math.atan2(L.dayi.x * .55, -L.dayi.z * .55) );
       p.loop('idle', t, { still: true }); p.hold(0, .50, -.02, q.setFromEuler(eu.set(.10 + Math.sin(t * .8) * .02, 0, 0))); for (const [Q, s] of [['L', 1], ['R', -1]]) p.foot(Q, s * .17, .088, .38, 1, 0, s * .3); p.face(Math.sin(t * .5) * .15 * (1 - talk), -.05 - sip * .12 + Math.sin(t * 9) * .05 * talk, .95);
-      p.joint('head'); const hx = p.jp.x, hy = p.jp.y, hz = p.jp.z, w = Math.sin(t * 7); p.hand('L', .2, .56, .3, 1, -.5, -.2); const x = -.2 + (hx + .17) * sip, y = .66 + (hy - .1 - .66) * sip, z = .34 + (hz + .17 - .34) * sip; if (talk > .5) p.hand('R', -.34, 1.02 + w * .08, .36, -1, -.6, -.2); else p.hand('R', x, y, z, -1, -.6, 0);
-      p.joint('handR'); glass.position.copy(p.jp).add(eu2(.035, .02, .07)); glass.visible = talk < .5;
+      p.joint('head'); const hx = p.jp.x, hy = p.jp.y, hz = p.jp.z, w = Math.sin(t * 7); p.hand('L', .2, .56, .3, 1, -.5, -.2); const x = -.18 + (hx + .18) * sip, y = .72 + (hy - .035 - .72) * sip, z = .40 + (hz + .16 - .40) * sip; if (talk > .5) p.hand('R', -.34, 1.02 + w * .08, .36, -1, -.6, -.2); else p.hand('R', x, y, z, -1, -.6, 0, TUT.R);
+      glass.position.copy(p.palm('R')); glass.rotation.x = -.6 * sip; glass.visible = talk < .5;
     },
     lean(L, t, talk, on) {
       const p = mother; mother.skirt.visible = !on; if (!on) return; const n = W.panes[3], s = Math.sin(t * 8), y = n.y - .6; n.open(true); p.g.visible = true; p.loop('idle', t, { still: true }); const h = p.b.hips.position.y; p.hold(0, h, 0, q.setFromEuler(eu.set(.36 + talk * s * .02, Math.sin(t * .7) * .1, 0))); p.face(Math.sin(t * .6) * .2, .16 + s * .06 * talk, .95);
@@ -71,4 +71,3 @@ export function crew(scene, W, mother) {
     },
   };
 }
-const e3 = new THREE.Vector3(), eu2 = (x, y, z) => e3.set(x, y, z);

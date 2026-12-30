@@ -54,6 +54,14 @@ function unite(list) {
   const sets = []; for (const m of list) { const a = m.skeleton; let done = false; for (const k of sets) { if (k === a) { done = true; break; } if (k.bones.length !== a.bones.length || k.bones.some((b, i) => b !== a.bones[i])) continue; const gap = a.boneInverses.map((x, i) => k.boneInverses[i].clone().invert().multiply(x)); if (gap.some((g) => g.elements.some((v, i) => Math.abs(v - gap[0].elements[i]) > 1e-4))) continue; m.bind(k, gap[0].multiply(m.bindMatrix)); done = true; break; } if (!done) sets.push(a); }
   for (const k of sets) k.update = function () { if (!ahead) turnUp.call(this); }; return sets;
 }
+// Tutuşlar. TUT: bardak gibi dik duran eşya, TABAK: avuç yukarı, HALKA: simidin kenarı
+export const TUT = { L: { f: [-.5, .1, .86], n: [-.86, 0, -.5] }, R: { f: [.5, .1, .86], n: [.86, 0, -.5] } }, TABAK = { L: { f: [-.45, .05, .9], n: [0, 1, -.05] } }, HALKA = { R: { f: [.86, .5, .05], n: [.05, .02, -1] } };
+// Dinlenmede a0 yönüne bakan ve ekseni b0 olan kemiği a yönüne, b eksenine çeviren dönüş
+const hA = new THREE.Vector3(), hB = new THREE.Vector3(), hC = new THREE.Vector3(), hD = new THREE.Vector3(), hE = new THREE.Vector3(), hF = new THREE.Vector3(), hX = new THREE.Vector3(), hY = new THREE.Vector3(), hZ = new THREE.Vector3(), hM = new THREE.Matrix4(), hQ = new THREE.Quaternion(), qH = new THREE.Quaternion();
+const axes = (q, a, b) => { hX.copy(a).normalize(); hZ.crossVectors(hX, b).normalize(); hY.crossVectors(hZ, hX); return q.setFromRotationMatrix(hM.makeBasis(hX, hY, hZ)); };
+const turned = (q, a, b, a0, b0) => { axes(hQ, a0, b0).invert(); return axes(q, a, b).multiply(hQ); };
+const PALM = [.085, .034], palmAt = (o, s) => o.set(s * (.1 * PALM[0] - .56 * PALM[1]), -.68 * PALM[0] - .62 * PALM[1], .73 * PALM[0] - .54 * PALM[1]);
+
 export class Person {
   constructor(look, kit) {
     const [m, skin, hair, brow] = LOOK[look];
@@ -113,17 +121,35 @@ export class Person {
   // Kemiğin grup içindeki yeri (kP) ve üstünün dönüşü (kQ)
   joint(bone) { const c = []; for (let p = this.b[bone]; p && p.isBone; p = p.parent) c.unshift(p); kQ.copy(this.tilt.quaternion); kP.copy(this.body.position).applyQuaternion(kQ).add(this.tilt.position); for (const p of c) { kP.add(v1.copy(p.position).applyQuaternion(kQ)); if (p !== this.b[bone]) kQ.multiply(p.quaternion); } }
   get jp() { return kP; }
-  // İki kemikli uzuv: ucu (x,y,z) noktasına götürür, dirsek ya da diz (px,py,pz) yönüne kırılır
+  // İki kemikli uzuv: ucu (x,y,z) noktasına götürür, dirsek ya da diz (px,py,pz) yönüne kırılır. Eklem menteşe gibi bükülür:
+  // iki kemik de aynı düzlemde kalır, kendi ekseninde burulmaz
   reach(up, lo, end, x, y, z, px, py, pz) {
-    const U = this.b[up], Lo = this.b[lo], l1 = Lo.position.length(), l2 = this.b[end].position.length(); this.joint(up);
+    const U = this.b[up], Lo = this.b[lo], E = this.b[end], l1 = Lo.position.length(), l2 = E.position.length(); this.joint(up);
     kD.set(x, y, z).sub(kP); const d = Math.max(Math.abs(l1 - l2) + .02, Math.min(l1 + l2 - .004, kD.length())); kD.normalize(); const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-    kE.set(px, py, pz).addScaledVector(kD, -kD.x * px - kD.y * py - kD.z * pz).normalize().multiplyScalar(h).addScaledVector(kD, a); kF.copy(kD).multiplyScalar(d).sub(kE);
-    U.quaternion.setFromUnitVectors(v2.copy(Lo.position).normalize(), v1.copy(kE).normalize().applyQuaternion(q1.copy(kQ).invert())); kQ.multiply(U.quaternion);
-    Lo.quaternion.setFromUnitVectors(v2.copy(this.b[end].position).normalize(), v1.copy(kF).normalize().applyQuaternion(q1.copy(kQ).invert())); kQ.multiply(Lo.quaternion); return this;
+    kE.set(px, py, pz).addScaledVector(kD, -kD.x * px - kD.y * py - kD.z * pz).normalize(); hA.crossVectors(kE, kD).normalize(); kE.multiplyScalar(h).addScaledVector(kD, a); kF.copy(kD).multiplyScalar(d).sub(kE);
+    if (up[5] === 'A') hB.crossVectors(Lo.position, E.position).normalize(); else hB.set(1, 0, 0);
+    turned(q2, kE, hA, Lo.position, hB); U.quaternion.copy(q1.copy(kQ).invert()).multiply(q2);
+    // Omuz sınırlı burulur, artanı dirsek alır; yoksa omuzdaki ten tişörtten taşar
+    if (up[5] === 'A') { hD.copy(Lo.position).normalize(); hQ.setFromUnitVectors(hD, hX.copy(kE).normalize().applyQuaternion(q1)); q2.copy(hQ).invert().multiply(U.quaternion); let a = 2 * Math.atan2(q2.x * hD.x + q2.y * hD.y + q2.z * hD.z, q2.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI; U.quaternion.copy(hQ).multiply(q1.setFromAxisAngle(hD, Math.max(-.6, Math.min(.6, a * .6)))); }
+    kQ.multiply(U.quaternion);
+    turned(q2, kF, hA, E.position, hB); Lo.quaternion.copy(q1.copy(kQ).invert()).multiply(q2); kQ.copy(q2); return this;
   }
   // Ayak: bilek noktaya gider, taban w kadar yere paralel kalır
   foot(S, x, y, z, w = 1, pitch = 0, out = 0) { this.reach('upperLeg' + S, 'lowerLeg' + S, 'foot' + S, x, y, z, S === 'L' ? .15 : -.15, .1, 1); q2.setFromEuler(kEu.set(pitch, out, 0, 'YXZ')); this.b['foot' + S].quaternion.identity().slerp(q1.copy(kQ).invert().multiply(q2), w); return this; }
-  hand(S, x, y, z, px, py, pz) { return this.reach('upperArm' + S, 'foreArm' + S, 'hand' + S, x, y, z, px, py, pz); }
+// El: bilek noktaya gider, omuz kolla birlikte kalkar. grip verilirse nokta bileğin değil avucun yeridir:
+  // f parmakların, n avuç içinin baktığı yöndür. Dönüşün yarısını ön kol üstlenir, bilek en çok 55 derece kırılır
+  hand(S, x, y, z, px, py, pz, grip) {
+    const s = S === 'L' ? 1 : -1, H = this.b['hand' + S], Sh = this.b['shoulder' + S];
+    if (grip) { turned(qH, hC.fromArray(grip.f), hD.fromArray(grip.n), hE.set(s * .1, -.68, .73), hF.set(-s * .56, -.62, -.54)); palmAt(hC, s).applyQuaternion(qH); x -= hC.x; y -= hC.y; z -= hC.z; }
+    Sh.quaternion.identity(); this.joint('upperArm' + S); hC.set(x, y, z).sub(kP).normalize(); this.joint(Sh.name); hC.applyQuaternion(q1.copy(kQ).invert());
+    Sh.quaternion.setFromEuler(kEu.set(0, -s * .22 * Math.max(-.3, hC.z), s * (.04 + .34 * Math.max(-.1, hC.y)), 'YXZ'));
+    this.reach('upperArm' + S, 'foreArm' + S, 'hand' + S, x, y, z, px, py, pz); H.quaternion.identity(); if (!grip) return this;
+    const F = this.b['foreArm' + S]; q2.copy(kQ).invert().multiply(qH); hD.copy(H.position).normalize(); let a = 2 * Math.atan2(q2.x * hD.x + q2.y * hD.y + q2.z * hD.z, q2.w); if (a > Math.PI) a -= 2 * Math.PI; if (a < -Math.PI) a += 2 * Math.PI;
+    a = Math.max(-1.9, Math.min(1.9, a)) * .5; q1.setFromAxisAngle(hD, a); F.quaternion.multiply(q1); kQ.multiply(q1); q2.copy(kQ).invert().multiply(qH); const w = 2 * Math.acos(Math.min(1, Math.abs(q2.w))); H.quaternion.identity().slerp(q2, w > 1.15 ? 1.15 / w : 1); return this;
+  }
+  // Avucun içi: elde duran eşyanın yeri (jp), elin dönüşü (jq)
+  palm(S) { const H = this.b['hand' + S]; this.joint('hand' + S); kQ.multiply(H.quaternion); kP.add(palmAt(v1, S === 'L' ? 1 : -1).applyQuaternion(kQ)); return kP; }
+  get jq() { return kQ; }
   // s: yürünen yol (m), w: 0 durur 1 yürür. Basan ayak yerde kaymaz.
   walk(s, w) { const H = this.b.hips.position.y - .035 * w; this.hold(0, H + Math.cos(s / 1.3 * 12.566) * .016 * w, 0, qI.setFromEuler(kEu.set(.07 * w, 0, 0, 'YXZ'))); for (const [S, o, k] of [['L', 0, 1], ['R', .5, -1]]) { const f = (((s / 1.3 + o) % 1) + 1) % 1, a = f < .6 ? 0 : (f - .6) / .4, z = f < .6 ? .39 - f * 1.3 : -.39 + (a * a * (3 - 2 * a)) * .78; this.foot(S, k * .11, .088 + Math.sin(a * Math.PI) * .12 * w, z * w, 1, (f > .48 && f < .6 ? (f - .48) * 4 : a ? (.48 - a * .95) : 0) * w); } return this; }
   // Koşu: ayak basınca yerde kalır, havada diz öne çekilir

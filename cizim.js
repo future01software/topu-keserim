@@ -10,7 +10,7 @@ if (matchMedia('(pointer: coarse)').matches) THREE.ShaderChunk.shadowmap_pars_fr
 
 const VERT = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export function pipeline(gl, scene, camera, samples) {
-  const half = { type: THREE.HalfFloatType, depthBuffer: false }, main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples });
+  const half = { type: THREE.HalfFloatType, depthBuffer: false }, main = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples, resolveDepthBuffer: false });
   // Üç boyda parlama: ekranın 1/4, 1/8 ve 1/16'sı. Her boyda yatay ve dikey bulanıklık
   const lv = [4, 8, 16].map((k) => ({ k, a: new THREE.WebGLRenderTarget(4, 4, half), b: new THREE.WebGLRenderTarget(4, 4, half) }));
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
@@ -28,6 +28,14 @@ c=gl_FragColor.rgb*(1.-r*.62);float l=dot(c,vec3(.3,.6,.1));c=mix(c,c*vec3(.94,.
   return {
     // Programlar sahnenin gerçekten çizildiği hedefe göre derlenir; ekrana göre derlenen program burada işe yaramaz
     compile() { gl.setRenderTarget(main); const p = gl.compileAsync(scene, camera); gl.setRenderTarget(null); return p; },
+    // Ekran kartı bir parçayı ilk çizişinde hazırlar, bu da kareyi takar. Parça gizli bile olsa birkaç piksellik alana önceden bir kez çizilir.
+    // 1. katman yalnız bu iş içindir; ışıklar da o katmandadır ki programlar oyundakiyle aynı olsun
+    tour(o, lights) {
+      const undo = [], lone = !o.parent; if (lone) scene.add(o);
+      o.traverse((q) => { if (q.isLight) return; const { visible, frustumCulled, count } = q, { mask } = q.layers; undo.push(() => { q.visible = visible; q.frustumCulled = frustumCulled; q.layers.mask = mask; if (q.isInstancedMesh) q.count = count; }); q.visible = true; q.frustumCulled = false; q.layers.enable(1); if (q.isInstancedMesh && !count) q.count = 1; });
+      const { mask } = camera.layers; camera.layers.set(1); main.viewport.set(0, 0, 4, 4); for (const l of lights) l.shadow.needsUpdate = l.intensity > 0;
+      try { gl.setRenderTarget(main); gl.render(scene, camera); } finally { main.viewport.set(0, 0, main.width, main.height); gl.setRenderTarget(null); camera.layers.mask = mask; for (const f of undo) f(); if (lone) scene.remove(o); for (const l of lights) l.shadow.needsUpdate = l.intensity > 0; }
+    },
     // Menülerdeki küçük resimler. Oyunla aynı türde hedefe çizilir ki aynı programlar kullanılsın; ayrı program derlemek ekranı dondururdu
     still(view, w, h) { mini.setSize(w * 2, h * 2); gl.setRenderTarget(mini); gl.render(scene, view); pass(plain, null); },
     size(w, h) { main.setSize(w, h); pick.uniforms.d.value.set(1 / w, 1 / h); for (const l of lv) for (const t of [l.a, l.b]) t.setSize(Math.max(2, Math.round(w / l.k)), Math.max(2, Math.round(h / l.k))); },

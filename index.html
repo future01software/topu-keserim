@@ -234,6 +234,8 @@ window.SIM=(()=>{
       if(n<3&&i>0)break;
       let k=n===1?'sheet':n===2?'car':kinds[Math.floor(r()*kinds.length)];
       if(k==='cart'&&(mek!=='sokak'||++carts>1))k=mek==='sokak'?'car':'dur';
+      // Çamaşır yalnız mahallede asılır; okul bahçesi ile halı sahada oranın kendi eşyası durur
+      if(k==='sheet'&&L.acik)k=n===1||r()<.5?'car':'dur';
       const s=r()<.5?-1:1;
       if(k==='sheet'){const w=2.6+r()*1.8,bot=.9+r()*.9;L.sheets.push({x:s*(HALF-.3-w/2),z,w,bot,top:bot+1.7,hue:Math.floor(r()*5)})}
       if(k==='car')L.boxes.push({kind:'car',x:s*2.84,z,w:1.7,h:1.35,l:3.6,amp:0,hue:Math.floor(r()*4)});if(k==='car'&&ESYA[mek].look){const c=L.boxes[L.boxes.length-1];Object.assign(c,ESYA[mek],{x:s*(ESYA[mek].x||2.6)})}
