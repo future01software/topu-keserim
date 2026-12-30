@@ -1,0 +1,15 @@
+Dış kaynaklar
+
+player-*.glb, keeper.glb, hair.glb, skin-*, hair-*, brow-*, eye, kit-ao:
+  MakeHuman gövdesi ve sistem varlıkları, CC0 1.0. https://github.com/makehumancommunity/makehuman
+  Oyuna uyarlanmış hâlleri https://github.com/OguzcanOzdemir/9.15 deposundan alındı (public/assets).
+  Bu projede dokular KTX2'den WebP'ye çevrildi.
+
+clips.bin:
+  CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu, Bruce Hahne (cgspeed) BVH dönüşümü.
+  Ücretsiz kullanılır, ham verinin kendisi satılamaz. Paketlenmiş hâli aynı depodan alındı.
+  The data used in this project was obtained from mocap.cs.cmu.edu.
+  The database was created with funding from NSF EIA-0196217.
+
+Three.js: MIT. Saira Condensed: SIL OFL 1.1.
+Sokak, top, kıyafet desenleri, yüzey dokuları ve sesler kodla üretilir.

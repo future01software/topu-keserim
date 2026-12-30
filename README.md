@@ -1,0 +1,15 @@
+# Topu Keserim
+
+Tarayıcıda oynanan 3D mahalle frikiği. Topa bas, köşeye doğru savur, bırak. Eğri çizersen falso alır, hızlı savurursan abanır.
+
+Oyna: https://future01software.github.io/topu-keserim/
+
+## Çalıştırma
+
+Derleme adımı yoktur. Klasörü herhangi bir yerel sunucuyla aç:
+
+    python3 -m http.server 8123
+
+## Kaynaklar
+
+Fikir [9.15](https://github.com/OguzcanOzdemir/9.15) oyunundan esinlenmiştir; oyun kodu bu projeye aittir. İnsan modelleri MakeHuman (CC0), hareketler CMU Motion Capture Database kaynaklıdır ve uyarlanmış hâlleri aynı depodan alınmıştır. Ayrıntı: [assets/LISANSLAR.txt](assets/LISANSLAR.txt).
