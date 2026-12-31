@@ -9,6 +9,7 @@ import { venues, PLACES } from './mekan.js';
 import { banter, advice, crew } from './laf.js';
 import { TARIF, kayit, sec, indir } from './ses.js';
 import { soz } from './yorum.js';
+import * as SR from './sira.js';
 
 const SIM = window.SIM, $ = (i) => document.getElementById(i), { clamp, R } = SIM, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, low = matchMedia('(pointer: coarse)').matches;
 let hafif = false; try { hafif = sessionStorage.getItem('falso.hafif') === '1'; } catch { /* depolama kapalı */ }
@@ -87,7 +88,7 @@ const rutbe = (x = rekor.xp) => RUTBE.findLastIndex((r) => x >= r[0]);
 let duo = null, paused = false, aimAge = 0, crews = null, chat = [], abi = null, kal = null;
 // Altın vuruşta top bir atışlığına değişir
 const cur = () => L.sur === 'altin' ? 'altin' : save.b;
-const PANELS = ['menu', 'over', 'pass', 'pause', 'duo', 'shop', 'wear', 'yer'], busy = () => PANELS.some((i) => !$(i).hidden), playing = () => ['aim', 'run', 'fly', 'result', 'replay'].includes(mode);
+const PANELS = ['menu', 'over', 'pass', 'pause', 'duo', 'shop', 'wear', 'yer', 'sira'], busy = () => PANELS.some((i) => !$(i).hidden), playing = () => ['aim', 'run', 'fly', 'result', 'replay'].includes(mode);
 const cam = new THREE.Vector3(0, 3, -7), look = new THREE.Vector3(0, 1.5, 10), ce = new THREE.Vector3(), cl = new THREE.Vector3();
 // Görevler ve toplar. top: birikmeyen, tek seferde ulaşılan sayı
 const TRAIT = { deri: 'Dengeli, bildiğin top', plastik: 'Hafif: çok kıvrılır, rüzgârda yalpalar', basket: 'Yerden ve duvardan çok seker, az kıvrılır', voleybol: 'Süzülür, geç alçalır', altin: 'Hızlı, kıvrak, falsosu geç biter' };
@@ -253,7 +254,7 @@ function setPause(v) { if (v && (!playing() || paused || busy())) return; paused
 // Süren sahneyi bırakır: sevinç, tekrar, kızan komşular
 function calm0() { altyazi(null); rep = null; cheer = false; act = null; chat = []; anger = null; $('talk').textContent = $('ogut').textContent = ''; $('tekrar').hidden = true; endGag(); if (held) held.visible = false; for (const p of folk) p.g.visible = false; kicker.hold(0, 0, 0, new THREE.Quaternion()); kicker.tilt.position.set(0, 0, 0); kicker.body.position.set(0, 0, 0); say('', ''); }
 // Yeni sürüm yalnız ana menüde yüklenir (index.html)
-window.mesgul = () => mode !== 'menu' || $('menu').hidden;
+window.mesgul = () => mode !== 'menu' || $('menu').hidden || $('menu').inert;
 function goMenu() { if (mod === 'link') rakip = null; setPause(false); calm0(); duo = null; mod = ''; L.sur = null; L.wind = 0; skin(); dress(); W.sweep(); S = SIM.shot(L, clock, save.b); trail = []; mode = 'menu'; ambient(); for (const i of PANELS) { $(i).hidden = i !== 'menu'; $(i).inert = false; } $('hud').hidden = $('bar').hidden = true; showBest(); $('play').focus({ preventScroll: true }); window.surumBak?.(); }
 function kick() { if (mode !== 'aim' || busy()) return; chat = []; $('talk').textContent = ''; mode = 'run'; runT = 0; hushUp(); altyazi(null); sent = []; tell = null; late = Math.max(0, RUN - lag()); SND.vur(); late = 0; padOn(false); say('', ''); $('ogut').textContent = ''; }
 function finish() {
@@ -280,7 +281,7 @@ function replayCam() { const e = rep.S0.end; if (rep.dik) { ce.set(X(rep.side * 
 function endReplay() { S = rep.S0; rep = null; trail = []; mode = 'result'; resT = SEV + .01; $('tekrar').hidden = true; $('hud').hidden = false; }
 function advance() {
   hushUp();
-  if (duo) { duo.k++; pre = { ...FREE }; if (duo.k < 10 || duo.k % 2 || duo.s[0] === duo.s[1]) return turnTo(); const w = duo.s[0] > duo.s[1] ? 0 : 1, d = duo; calm0(); mode = 'over'; L.sur = null; L.wind = 0; skin(); ambient(); $('hud').hidden = $('bar').hidden = true; $('total').textContent = `${opt.ad[w]} kazandı`; $('total').className = 'ad'; $('sum').textContent = `${opt.ad[0]} ${d.s[0]} puan, ${d.g[0]} gol. ${opt.ad[1]} ${d.s[1]} puan, ${d.g[1]} gol.`; $('near').textContent = `Gazozlar: ${opt.ad[1 - w]} ısmarlıyor.`; $('again').textContent = 'Rövanş'; $('rutbe').hidden = $('meydan').hidden = true; $('over').hidden = false; [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, .12, 'triangle', f, i * .11)); $('again').focus({ preventScroll: true }); return; }
+  if (duo) { duo.k++; pre = { ...FREE }; if (duo.k < 10 || duo.k % 2 || duo.s[0] === duo.s[1]) return turnTo(); const w = duo.s[0] > duo.s[1] ? 0 : 1, d = duo; calm0(); mode = 'over'; sonTur = ''; $('siraS').hidden = true; L.sur = null; L.wind = 0; skin(); ambient(); $('hud').hidden = $('bar').hidden = true; $('total').textContent = `${opt.ad[w]} kazandı`; $('total').className = 'ad'; $('sum').textContent = `${opt.ad[0]} ${d.s[0]} puan, ${d.g[0]} gol. ${opt.ad[1]} ${d.s[1]} puan, ${d.g[1]} gol.`; $('near').textContent = `Gazozlar: ${opt.ad[1 - w]} ısmarlıyor.`; $('again').textContent = 'Rövanş'; $('rutbe').hidden = $('meydan').hidden = true; $('over').hidden = false; [523, 659, 784, 1047].forEach((f, i) => tone(f, .35, .12, 'triangle', f, i * .11)); $('again').focus({ preventScroll: true }); return; }
   if (mod === 'sure' ? kalan > 0 : onluk() ? atis < ONLUK : lives > 0) { pre = { ...FREE }; return next(onluk() ? atis : S.done === 'gol' ? L.n + 1 : L.n); }
   bitti();
 }
@@ -290,7 +291,7 @@ function bitti() {
   const eski = mod === 'sure' ? rekor.sure : mod === 'gun' ? (rekor.gun === bugun() ? rekor.gunP : 0) : mod === 'link' ? rakip.puan : best, yeni = score > eski, r0 = rutbe(); rekor.xp += score; if (mod === 'sure' && yeni) rekor.sure = score; if (mod === 'gun' && (yeni || rekor.gun !== bugun())) { rekor.gun = bugun(); rekor.gunP = score; } keepRekor(); if (!mod && yeni) { best = score; try { localStorage.setItem('falso.best', best); } catch { /* depolama kapalı */ } }
   $('total').textContent = score; $('sum').textContent = `${goals} gol, ${stars} yıldız. ` + (mod === 'link' ? yeni ? `Arkadaşını ${score - eski} puanla geçtin!` : score === eski ? 'Berabere! Bir daha vur.' : `Arkadaşın ${eski - score} puan önde.` : yeni ? mod === 'gun' ? 'Bugünkü en iyi puanın!' : 'Yeni rekor!' : eski ? (mod === 'gun' ? 'Bugünkü en iyin ' : 'Rekorun ') + eski + '.' : 'Topu geç kır, kaleci yanılsın.');
   const r = rutbe(), ust = RUTBE[r + 1], e = $('rutbe'); e.hidden = false; e.firstElementChild.textContent = (r > r0 ? 'Yeni rütben: ' : 'Rütben: ') + RUTBE[r][1] + (ust ? `. ${ust[1]} için ${ust[0] - rekor.xp} puan` : ''); e.querySelector('i').style.transform = `scaleX(${ust ? (rekor.xp - RUTBE[r][0]) / (ust[0] - RUTBE[r][0]) : 1})`; if (r > r0) [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, .1, 'triangle', f, i * .1));
-  $('meydan').hidden = !onluk() || !score; $('meydan').textContent = 'Arkadaşına meydan oku'; $('again').focus({ preventScroll: true });
+  $('siraS').hidden = true; sonTur = !score || mod === 'link' ? '' : mod || 'tek'; siraSon(); $('meydan').hidden = !onluk() || !score; $('meydan').textContent = 'Arkadaşına meydan oku'; $('again').focus({ preventScroll: true });
   const near = BALLS.filter((b) => !owned(b)).sort((a, b) => got(b) / b[3] - got(a) / a[3])[0]; $('near').textContent = near ? `Sıradaki top: ${near[1]}. ${near[2]} (${got(near)}/${near[3]})` : 'Bütün topları açtın.';
 }
 // Aynı on atışın bağlantısını paylaşır; paylaşma penceresi yoksa panoya kopyalar
@@ -488,7 +489,28 @@ for (const i of [0, 1]) $('ad' + i).oninput = (e) => { const v = clean(e.target.
 $('duoGo').onclick = () => { opt.ad = [0, 1].map((i) => $('ad' + i).value.trim() || ['Ev sahibi', 'Misafir'][i]); if (opt.ad[0] === opt.ad[1]) opt.ad[1] = opt.ad[1].slice(0, 8) + ' 2'; keepOpt(); shut(); versus(); };
 // Açılır bölümler: toplar, kıyafet, yer, elden ele
 let openId = null;
-const FILL = { shop, wear: wardrobe, yer: spots, duo: () => { for (const i of [0, 1]) $('ad' + i).value = opt.ad[i]; } };
+// Puan sıralaması: ad yazılınca eldeki rekorlar gider, sonra her maçın en iyisi
+let sekme = 'gun', soruS = 0; const say3 = (v) => v.toLocaleString('tr-TR'), enler = () => ({ gun: [bugun(), rekor.gun === bugun() ? rekor.gunP : 0], sure: [0, rekor.sure], tek: [0, best] });
+const siraYok = () => /github\.io$|^localhost$|^127\./.test(location.hostname) ? 'Sıralamaya ulaşılamadı. Bağlantını yokla, biraz sonra yine aç.' : 'Sıralama yalnız sitede çalışır: ' + ADRES.replace('https://', '');
+async function tablo() {
+  const no = ++soruS, t = sekme; for (const b of $('sekme').children) b.setAttribute('aria-pressed', b.dataset.tur === t); $('siraN').textContent = 'Yükleniyor'; $('tablo').replaceChildren();
+  try {
+    await SR.yolla(enler()).catch(() => {}); const l = await SR.oku(t, bugun()); if (no !== soruS) return;
+    $('siraN').textContent = l.length ? '' : t === 'gun' ? 'Bugün daha kimse oynamadı. Günün maçını oyna, ilk sen yaz.' : 'Liste boş. İlk sen yaz.';
+    $('tablo').replaceChildren(...l.map((q, i) => { const e = document.createElement('li'); e.className = (q.ben ? 'ben ' : '') + (q.sira < 4 ? 'ilk ' : '') + (i && q.sira > l[i - 1].sira + 1 ? 'ara' : ''); for (const [k, v] of [['i', q.sira + '.'], ['span', q.ad], ['b', say3(q.puan)]]) { const c = document.createElement(k); c.textContent = v; e.append(c); } return e; }));
+  } catch { if (no === soruS) $('siraN').textContent = siraYok(); }
+}
+for (const [k, v] of Object.entries(SR.TUR)) { const b = document.createElement('button'); b.dataset.tur = k; b.textContent = v; b.onclick = () => { sekme = k; tablo(); }; $('sekme').append(b); }
+const nickD = () => { const v = $('nick').value.trim(); $('nickB').disabled = v.length < 2; $('nickB').hidden = v === SR.adim() && !!v; };
+$('nick').oninput = (e) => { const v = SR.temiz(e.target.value); if (v !== e.target.value) e.target.value = v; nickD(); };
+$('adF').onsubmit = (e) => { e.preventDefault(); if ($('nick').value.trim().length < 2) return; SR.adKoy($('nick').value); $('nick').blur(); nickD(); tablo(); siraSon(); };
+// Maç sonunda kaçıncı olduğunu söyler
+let sonTur = ''; async function siraSon() {
+  const e = $('siraS'), t = sonTur; if (!t) return; if (!SR.adim()) { e.textContent = 'Sıralamaya gir'; e.hidden = false; return; }
+  try { await SR.yolla(enler()); const q = (await SR.oku(t, bugun())).find((v) => v.ben); if (t !== sonTur || !q) return; e.textContent = `${SR.TUR[t]}: ${say3(q.sira)}. sıradasın`; e.hidden = false; } catch { /* bağlantı yoksa puan sonraki açılışta gider */ }
+}
+setTimeout(() => SR.yolla(enler()).catch(() => {}), 4000);
+const FILL = { sira: () => { $('nick').value = SR.adim(); nickD(); if (mode === 'over' && sonTur) sekme = sonTur; tablo(); }, shop, wear: wardrobe, yer: spots, duo: () => { for (const i of [0, 1]) $('ad' + i).value = opt.ad[i]; } };
 const shut = () => { if (!openId) return; $(openId).hidden = true; openId = null; fw = 0; for (const i of ['menu', 'over']) $(i).inert = false; shopBack?.focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { shopBack = b; openId = b.dataset.open; const p = $(openId); p.hidden = false; FILL[openId](); p.scrollTop = 0; for (const i of ['menu', 'over']) $(i).inert = true; p.querySelector('[data-shut]').focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll('[data-shut]')) b.onclick = shut;
