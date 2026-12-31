@@ -30,6 +30,8 @@ kapi: () => { const k = new Kayit(.8).gur(420, .5, .7, .03); [[58, .9, .1], [91,
   // İnce sac (klima, çöp konteyneri, araba) ve tok yüzey (masa, tahta)
   sac: () => { const k = new Kayit(.4).gur(1500, .6, .5, .008); [[214, .7, .06], [391, .5, .07], [702, .28, .05], [1130, .12, .04]].forEach((m) => k.kip(...m)); return k.oda(.2).bitir(.8, 1.1); },
   tok: () => new Kayit(.25).gur(900, .6, .6, .007).kip(168, .8, .03, .3).kip(342, .3, .02).oda(.2).bitir(.8, 1.1),
+  // Tahta kapı
+  tahta: () => new Kayit(.4).gur(600, .6, .7, .016).kip(118, .9, .05, .3).kip(233, .4, .035).oda(.25).bitir(.85, 1.1),
   // Direk: içi boş boru
   direk: () => { const k = new Kayit(1.1).gur(2600, .7, .4, .004).kip(128, .7, .04, .5); [[412, .8, .2], [1096, .4, .15], [2118, .16, .09], [420, .35, .18]].forEach((m) => k.kip(...m)); return k.oda(.2).bitir(.8, 1.1); },
   // Tel örgü: halkalar birbirine vurur
@@ -39,10 +41,12 @@ kapi: () => { const k = new Kayit(.8).gur(420, .5, .7, .03); [[58, .9, .1], [91,
   eldiven: () => new Kayit(.3).gur(1250, .7, .9, .011).gur(380, .7, .6, .028).kip(118, .7, .042, .5).kip(236, .25, .03).bitir(.9),
 };
 const hazir = {};
-// Gerçek top vuruşu: arka arkaya beş kayıt, 16 bit, her biri .24 saniye. Topa göre hızı ve parlaklığı değişir: [hız, en tiz, güç]
-const GERCEK = { deri: [1, 9000, 1], plastik: [1.32, 12000, .8], basket: [.8, 5000, 1.1], voleybol: [1.16, 10000, .9], altin: [1.05, 11000, 1], govde: [.78, 1400, 1.4], eldiven: [1.1, 3200, 1.1] }, vurus = [];
-export async function indir() { const r = await fetch('ses/vurus.bin'); if (!r.ok) return; const d = new Int16Array(await r.arrayBuffer()), n = d.length / 5; for (let i = 0; i < 5; i++) { const b = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: HZ }), c = b.getChannelData(0); for (let j = 0; j < n; j++) c[j] = d[i * n + j] / 32768; vurus.push(b); } }
-let son = -1;
-// Çalınacak ses: kayıt indiyse beşinden biri (aynısı üst üste gelmez), inmediyse hesaplanan
-export function sec(k) { const g = GERCEK[k]; if (!g || vurus.length < 5) return [kayit(k), 1, 15000, 1]; son = (son + 1 + Math.floor(Math.random() * 4)) % 5; return [vurus[son], ...g]; }
+// Gerçek kayıtlar, 16 bit, 44100 Hz. vurus.bin: beş top vuruşu; carpma.bin: bir file, üç kepenk
+const havuz = { vurus: [], file: [], kapi: [] }, son = {};
+// Hangi ses hangi kayıttan çalar: [kayıt, hız, en tiz, güç]. Tahta kapı, kepenk kaydının ağır ve boğuk çalınışıdır
+const GERCEK = { deri: ['vurus', 1, 9000, 1], plastik: ['vurus', 1.32, 12000, .8], basket: ['vurus', .8, 5000, 1.1], voleybol: ['vurus', 1.16, 10000, .9], altin: ['vurus', 1.05, 11000, 1], govde: ['vurus', .78, 1400, 1.4], eldiven: ['vurus', 1.1, 3200, 1.1], file: ['file', 1, 15000, 1], kapi: ['kapi', 1, 12000, 1], tahta: ['kapi', .8, 1300, 1.3] };
+async function al(f, yer) { const r = await fetch('ses/' + f); if (!r.ok) return; const d = new Int16Array(await r.arrayBuffer()), n = d.length / yer.length; yer.forEach((k, i) => { const b = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: HZ }), c = b.getChannelData(0); for (let j = 0; j < n; j++) c[j] = d[i * n + j] / 32768; havuz[k].push(b); }); }
+export const indir = () => Promise.allSettled([al('vurus.bin', Array(5).fill('vurus')), al('carpma.bin', ['file', 'kapi', 'kapi', 'kapi'])]);
+// Çalınacak ses: kayıt indiyse içlerinden biri (birden çoksa aynısı üst üste gelmez), inmediyse hesaplanan
+export function sec(k) { const g = GERCEK[k], l = g && havuz[g[0]], n = l?.length; if (!n) return [kayit(k), 1, 15000, 1]; const i = son[g[0]] = n > 1 ? ((son[g[0]] ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n : 0; return [l[i], ...g.slice(1)]; }
 export function kayit(k) { if (!hazir[k]) { const d = TARIF[k](), b = hazir[k] = new AudioBuffer({ length: d.length, numberOfChannels: 1, sampleRate: HZ }); b.copyToChannel(d, 0); } return hazir[k]; }

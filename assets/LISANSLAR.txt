@@ -13,4 +13,5 @@ clips.bin:
 
 Three.js: MIT. Saira Condensed: SIL OFL 1.1.
 ses/vurus.bin: Joseph SARDIN, BigSoundBank.com, "Ball Kicked" (1044), CC0. Beş vuruşa bölündü.
+ses/carpma.bin: file, Luisa_Sanchez, "Soccer net", freesound.org/s/813410, CC0; kepenk, TicAshfield, "Splott - Metallic Shutter Hits", freesound.org/s/824522, CC0. Kesildi, uğultusu süzüldü.
 Sokak, top, kıyafet desenleri, yüzey dokuları ve öteki sesler kodla üretilir.

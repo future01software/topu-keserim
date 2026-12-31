@@ -62,7 +62,7 @@ const SND = {
   kaleci() { play('eldiven', .5); }, disari() { knock(.22, .85); }, cam() { for (let i = 0; i < 9; i++) tone(1800 + Math.random() * 2600, .25 + Math.random() * .3, .1, 'triangle', 1500, i * .035); hiss(5000, .4, .5, 0, 'highpass'); },
   hedef() { [660, 880, 1175, 1568].forEach((f, i) => tone(f, .3, .14, 'triangle', f, .06 + i * .07)); hiss(3000, .25, .12, .02); },
   tel() { play('tel', .35); },
-  gol() { play(W.netted ? 'file' : 'kapi', W.netted ? .6 : .5); },
+  gol() { if (W.netted) play('file', .8); else play(L.mek === 'yagmur' ? 'tahta' : 'kapi', .75); },
 };
 
 /* ---------- Durum ---------- */
