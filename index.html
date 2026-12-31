@@ -241,6 +241,8 @@ window.SIM=(()=>{
     const wall=(z,count,cx,jump)=>{for(let i=0;i<count;i++)L.kids.push({x:cx+(i-(count-1)/2)*.56,z,jump,ph:r()*.25,look:Math.floor(r()*1e6)})};
     const wc=Math.min(3+Math.floor(n/4),5);
     const near=yer==='yakin',wz=near?6.4:8;wall(wz,near?(n>7?3:2):wc,clamp(L.x0*(1-wz/D)+(n?(r()-.5)*.8:0),-2.6,2.6),n>2);
+    // Sokakta baraj kurulmaz: engel sokağın kendisidir. Üçüncü atıştan sonra yakında da park etmiş araba durabilir, kaleci biraz daha çeviktir
+    if(!L.acik){L.kids=[];L.keeper*=1.14;const q=rng(seed*271+n*3571+11);if(n>2&&q()<.6){const s=q()<.75?-(Math.sign(L.x0)||1):Math.sign(L.x0)||1;L.boxes.push({kind:'car',x:s*2.84,z:7.4,w:1.7,h:1.35,l:3.6,amp:0,hue:Math.floor(q()*4)})}}
     let kinds=['sheet','car','cart','sheet'],carts=0;
     for(let z=14,i=0;z<D-4.5;z+=5.6,i++){
       if(n===0)break;

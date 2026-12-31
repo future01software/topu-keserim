@@ -19,8 +19,10 @@ export const LAF = {
 let last = '';
 export function banter(c) {
   if (c.n === 0 || !c.sur && Math.random() > .8) return [];
-  const who = ['baraj', 'kaleci', ...(c.mek === 'hali' ? [] : ['teyze'])]; let a = c.sur ? any(LAF[c.sur]) : c.yeni && LAF[c.mek] ? any(LAF[c.mek]) : c.son ? any(LAF.dustu) : c.seri ? any(LAF.seri) : null;
+  const who = [...(c.baraj ? ['baraj'] : []), 'kaleci', ...(c.mek === 'hali' ? [] : ['teyze'])]; let a = c.sur ? any(LAF[c.sur]) : c.yeni && LAF[c.mek] ? any(LAF[c.mek]) : c.son ? any(LAF.dustu) : c.seri ? any(LAF.seri) : null;
   if (!a) { const w = any(who); a = [w, any(LAF[w].filter((l) => l[0] !== last))]; }
+  // Barajın olmadığı yerde onun sözünü kaleci söyler
+  if (a[0] === 'baraj' && !c.baraj) a = ['kaleci', a[1]];
   last = a[1][0]; const o = [{ who: a[0], line: a[1], at: 0 }]; if (Math.random() < .55) { const w = any(who.filter((k) => k !== a[0])); o.push({ who: w, line: any(LAF.cevap[w]), at: 2.3 }); }
   return o;
 }
