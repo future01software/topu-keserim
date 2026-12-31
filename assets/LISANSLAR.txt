@@ -12,4 +12,5 @@ clips.bin:
   The database was created with funding from NSF EIA-0196217.
 
 Three.js: MIT. Saira Condensed: SIL OFL 1.1.
-Sokak, top, kıyafet desenleri, yüzey dokuları ve sesler kodla üretilir.
+ses/vurus.bin: Joseph SARDIN, BigSoundBank.com, "Ball Kicked" (1044), CC0. Beş vuruşa bölündü.
+Sokak, top, kıyafet desenleri, yüzey dokuları ve öteki sesler kodla üretilir.

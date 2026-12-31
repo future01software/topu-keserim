@@ -39,4 +39,10 @@ kapi: () => { const k = new Kayit(.8).gur(420, .5, .7, .03); [[58, .9, .1], [91,
   eldiven: () => new Kayit(.3).gur(1250, .7, .9, .011).gur(380, .7, .6, .028).kip(118, .7, .042, .5).kip(236, .25, .03).bitir(.9),
 };
 const hazir = {};
+// Gerçek top vuruşu: arka arkaya beş kayıt, 16 bit, her biri .24 saniye. Topa göre hızı ve parlaklığı değişir: [hız, en tiz, güç]
+const GERCEK = { deri: [1, 9000, 1], plastik: [1.32, 12000, .8], basket: [.8, 5000, 1.1], voleybol: [1.16, 10000, .9], altin: [1.05, 11000, 1], govde: [.78, 1400, 1.4], eldiven: [1.1, 3200, 1.1] }, vurus = [];
+export async function indir() { const r = await fetch('ses/vurus.bin'); if (!r.ok) return; const d = new Int16Array(await r.arrayBuffer()), n = d.length / 5; for (let i = 0; i < 5; i++) { const b = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: HZ }), c = b.getChannelData(0); for (let j = 0; j < n; j++) c[j] = d[i * n + j] / 32768; vurus.push(b); } }
+let son = -1;
+// Çalınacak ses: kayıt indiyse beşinden biri (aynısı üst üste gelmez), inmediyse hesaplanan
+export function sec(k) { const g = GERCEK[k]; if (!g || vurus.length < 5) return [kayit(k), 1, 15000, 1]; son = (son + 1 + Math.floor(Math.random() * 4)) % 5; return [vurus[son], ...g]; }
 export function kayit(k) { if (!hazir[k]) { const d = TARIF[k](), b = hazir[k] = new AudioBuffer({ length: d.length, numberOfChannels: 1, sampleRate: HZ }); b.copyToChannel(d, 0); } return hazir[k]; }

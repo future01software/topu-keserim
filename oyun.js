@@ -7,7 +7,7 @@ import { street, X } from './sokak.js';
 import { scenes } from './sevinc.js';
 import { venues, PLACES } from './mekan.js';
 import { banter, advice, crew } from './laf.js';
-import { TARIF, kayit } from './ses.js';
+import { TARIF, kayit, sec, indir } from './ses.js';
 import { soz } from './yorum.js';
 
 const SIM = window.SIM, $ = (i) => document.getElementById(i), { clamp, R } = SIM, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, low = matchMedia('(pointer: coarse)').matches;
@@ -41,8 +41,8 @@ function tone(f, t, g = .3, type = 'sine', to = f, at = 0) { if (!ac || mute) re
 function hiss(f, t, g = .3, at = 0, type = 'bandpass') { if (!ac || mute) return; const o = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain(), n = ac.currentTime + at + late; o.buffer = nb; b.type = type; b.frequency.value = f; v.gain.setValueAtTime(g, n); v.gain.exponentialRampToValueAtTime(.001, n + t); o.connect(b).connect(v).connect(out); o.onended = () => v.disconnect(); o.start(n, Math.random() * .4); o.stop(n + t); }
 // Hazır kayıt çalar. hiz: çalma hızı; her vuruş azıcık başka tınlasın diye biraz oynar. Uzaktaki ses kısılır ve boğuklaşır
 function play(k, g = 1, hiz = 1, at = 0) {
-  if (!ac || mute) return; const s = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(), d = mode === 'fly' || mode === 'replay' ? Math.max(0, S.z) : 0; s.buffer = kayit(k); s.playbackRate.value = hiz * (.96 + Math.random() * .08);
-  f.type = 'lowpass'; f.Q.value = .3; f.frequency.value = 15000 / (1 + d / 7); v.gain.value = g / (1 + d / 40); s.connect(f).connect(v).connect(out); s.onended = () => v.disconnect(); s.start(ac.currentTime + at + late);
+  if (!ac || mute) return; const [b, h, tiz, guc] = sec(k), s = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(), d = mode === 'fly' || mode === 'replay' ? Math.max(0, S.z) : 0; s.buffer = b; s.playbackRate.value = h * hiz * (.96 + Math.random() * .08);
+  f.type = 'lowpass'; f.Q.value = .3; f.frequency.value = tiz / (1 + d / 7); v.gain.value = g * guc / (1 + d / 40); s.connect(f).connect(v).connect(out); s.onended = () => v.disconnect(); s.start(ac.currentTime + at + late);
 }
 const knock = (k, p = 1) => play(cur(), k, p);
 // Yağmur ve poyraz: tek gürültü kaynağı, yere ve atışa göre açılır
@@ -53,7 +53,7 @@ function ambient() {
 }
 let sekT = 0;
 const SND = {
-  vur() { const h = pre.hiz; knock(.5 + h * .16, 1 - h * .06); }, direk() { play('direk', .42); },
+  vur() { const h = pre.hiz; knock(.68 + h * .2, 1 - h * .06); }, direk() { play('direk', .42); },
   // Peş peşe seken top her seferinde ses çıkarmaz
   sek() { const n = time; if (n - sekT < .28) return; sekT = n; knock(.13, 1.12); }, duvar() { knock(.26, .92); },
   siyir() { play('govde', .2, 1.2); }, klima() { play('sac', .4, 1.25); }, masa() { play('tok', .4); }, bank() { play('sac', .35, .9); }, cop() { play('sac', .5, .6); }, maket() { play('tok', .3, 1.4); },
@@ -707,6 +707,7 @@ function slim() {
 const nap = (ms) => new Promise((f) => setTimeout(f, ms));
 async function heat() {
   const free = async () => { while (openId || pen || mode === 'run' || mode === 'fly' || mode === 'replay' || cheer) await nap(150); }, seen = new Set();
+  indir().catch(() => { /* kayıt inmezse hesaplanan sesler çalar */ });
   for (const k of Object.keys(TARIF)) { await free(); try { kayit(k); } catch { /* çalarken yeniden denenir */ } await nap(20); }
   await nap(400); await H.hairs().then(() => { dress(); wall[1].mane('afro', '#1d191a'); wall[3].mane('yana', '#3a2a20'); wall[4].mane('gur', '#1d191a'); folk[1].mane('gur', '#4a3022'); }).catch(() => {});
   for (const k of [...ORDER].sort((a) => a === W.now ? -1 : 0)) {
