@@ -28,7 +28,7 @@ function bagla() {
 function bosalt() { const s = w; w = null; oda.bagli = false; if (s) setTimeout(() => s.close(), 200); }
 function bitir(neden) { clearInterval(saat); bosalt(); oda.faz = 'yok'; oda.rakip = null; karsi = ''; haber('kapandi', neden); }
 const tam = (v, enz) => Number.isInteger(v) && v >= 0 && v <= enz ? v : 0;
-const kisi = (p) => ({ ad: temiz(String(p?.ad || '')).trim() || 'Rakip', ust: tam(p?.ust, 9), alt: tam(p?.alt, 9), ayak: tam(p?.ayak, 9), sac: tam(p?.sac, 9), renk: tam(p?.renk, 9), top: String(p?.top || 'deri'), surum: String(p?.surum || '') });
+const kisi = (p) => ({ ad: temiz(String(p?.ad || '')).trim() || 'Rakip', ust: tam(p?.ust, 9), alt: tam(p?.alt, 9), ayak: tam(p?.ayak, 9), sac: tam(p?.sac, 9), renk: tam(p?.renk, 9), kar: tam(p?.kar, 9), top: String(p?.top || 'deri'), surum: String(p?.surum || '') });
 function al(tur, m) {
   if (m.id === id || oda.faz === 'yok') return;
   if (tur === 'sut' || tur === 'dal') { if (m.id === karsi && m.mac === oda.mac && oda.faz === 'mac') { sonSes = Date.now(); if (oda[tur]?.k !== m.k) { oda[tur] = m; haber(tur); } } return; }

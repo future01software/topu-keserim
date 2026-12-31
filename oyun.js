@@ -76,7 +76,7 @@ const SEV = .8;
 let mode = 'menu', L = SIM.level(4, 3), S = SIM.shot(L), seed = 1, clock = 0, score = 0, combo = 1, lives = 3, goals = 0, wait = 0, acc = 0, runT = 0, input = { x: 0, y: 0 }, keys = {}, ptr = null, trail = [], shake = 0, door = 0, time = 0, resT = 0, cheer = false;
 // Ayarlar: oynanan yer, kıyafet, sırt ismi ve elden ele maçın adları. Yalnız bu cihazda durur.
 const ORDER = ['sokak', 'okul', 'yagmur', 'hali'], GIFT = ['altin', 'abi', 'poyraz'];
-let opt = { yer: 'karisik', ust: 0, alt: 0, ayak: 0, sac: 0, renk: 0, isim: '', ad: ['Ev sahibi', 'Misafir'] }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('falso.ayar') || '{}') }; } catch { /* depolama kapalı */ }
+let opt = { yer: 'karisik', kar: 0, ust: 0, alt: 0, ayak: 0, sac: 0, renk: 0, isim: '', ad: ['Ev sahibi', 'Misafir'] }; try { opt = { ...opt, ...JSON.parse(localStorage.getItem('falso.ayar') || '{}') }; } catch { /* depolama kapalı */ }
 const keepOpt = () => { try { localStorage.setItem('falso.ayar', JSON.stringify(opt)); } catch { /* depolama kapalı */ } };
 // Oyun türü: '' üç canlı oyun, sure iki dakika, gun herkese aynı on atış, link arkadaşın yolladığı on atış
 const SURE = 120, ONLUK = 10, ADRES = 'https://future01software.github.io/topu-keserim/';
@@ -168,18 +168,22 @@ function wear(id) { const b = BALLS.find((q) => q[0] === id); if (!b || !owned(b
 function skin() { const k = skins[cur()]; ball.geometry = k.geo; ball.material = k.mat; }
 /* ---------- Kıyafet ---------- */
 const TOPS = [['Baskılı tişört', { shirt: '#a63a30', trim: '#e8dfcf', style: 'baski' }], ['Çizgili tişört', { shirt: '#e4e0d4', trim: '#27406b', style: 'cizgi' }], ['Ekose gömlek', { shirt: '#4f7a4a', trim: '#22301f', style: 'ekose' }], ['Siyah tişört', { shirt: '#24262c', trim: '#c9a24a', style: 'baski' }], ['Mavi tişört', { shirt: '#2f6fae', trim: '#f2efe6', style: 'baski' }], ['Pembe gömlek', { shirt: '#c96f86', trim: '#7d2f45', style: 'ekose' }]];
+// Karakterler yalnız görünüştür; vuruş ve kurtarış herkeste aynıdır. en, boy: gövde ölçeği, bas: baş ölçeği
+const KAR = [['Mahalleli', { en: 1, boy: 1, bas: 1 }], ['Goddik', { en: .8, boy: .74, bas: 1.24 }], ['Karadavut', { en: 1.32, boy: 1.13, bas: .94 }]];
+const boyla = (p, i) => { const k = (KAR[i] || KAR[0])[1]; p.g.scale.set(k.en, k.boy, k.en); p.b.head.scale.setScalar(k.bas); };
+const KLAF = [null, { gol: ['Boyu bir karış, golü on numara!', 'Goddik attı, kale küçüldü!', 'Topla aynı boydasın be Goddik!'], kacti: ['Goddik, topun altında kaldın!', 'Büyüyünce atarsın Goddik!'] }, { gol: ['Karadavut vurdu, mahalle sallandı!', 'Kalecinin rüyasına gireceksin Karadavut!', 'Yer yarıldı be Karadavut!'], kacti: ['Karadavut, topu değil sokağı dövdün!', 'O cüsseyle bu mu Karadavut?'] }];
 const LOWS = [['Gri şort', { shorts: '#46505f' }], ['Haki şort', { shorts: '#8a7a55' }], ['Siyah şort', { shorts: '#1e2026' }], ['Kot pantolon', { shorts: '#37547d', legs: '#37547d' }], ['Eşofman', { shorts: '#2a2d36', legs: '#2a2d36' }]];
 const FEET = [['Beyaz spor', { shoes: '#e2ded4', socks: '#e6e2da' }], ['Kırmızı spor', { shoes: '#c22f24', socks: '#e6e2da' }], ['Siyah spor', { shoes: '#1d1e22', socks: '#2a2a2e' }], ['Çorap üstü terlik', { shoes: '#23508c', socks: '#efece4', terlik: 1 }]];
 const HAIRS = [['Kâküllü', 'kisa'], ['Yana taralı', 'yana'], ['Kısa', 'daginik'], ['Dalgalı', 'gur'], ['Afro', 'afro'], ['Küt', 'kut'], ['At kuyruğu', 'kuyruk']], HUES = [['Kahve', { c: '#6b452b' }], ['Siyah', { c: '#2a2526' }], ['Kumral', { c: '#b08850' }], ['Kızıl', { c: '#a94e26' }], ['Kır', { c: '#b9b4ac' }]];
 const comb = (p, o) => p.mane((HAIRS[o.sac] || HAIRS[0])[1], (HUES[o.renk] || HUES[0])[1].c);
-const up = (v) => v.toLocaleUpperCase('tr'), outfit = (o = opt, name = o.isim) => ({ ...(TOPS[o.ust] || TOPS[0])[1], ...(LOWS[o.alt] || LOWS[0])[1], ...(FEET[o.ayak] || FEET[0])[1], name: name && up(name), seed: 9 });
+const up = (v) => v.toLocaleUpperCase('tr'), outfit = (o = opt, name = o.isim) => ({ ...(TOPS[o.ust] || TOPS[0])[1], ...(LOWS[o.alt] || LOWS[0])[1], ...(FEET[o.ayak] || FEET[0])[1], name: up(name || (o.kar && KAR[o.kar] ? KAR[o.kar][0] : '')), seed: 9 });
 // Elden ele maçta ikinci oyuncu başka kıyafetle çıkar
-function dress() { const p = duo ? duo.k % 2 : 0, o = duo?.oda ? duo.kit[p] : p ? { ust: opt.ust === 4 ? 1 : 4, alt: opt.alt === 2 ? 1 : 2, ayak: opt.ayak === 1 ? 0 : 1, sac: opt.sac === 4 ? 1 : 4, renk: opt.renk === 1 ? 0 : 1 } : opt, key = JSON.stringify([o.ust, o.alt, o.ayak, duo ? adlar()[p] : opt.isim]); comb(kicker, o); if (kicker.key === key) return; kicker.key = key; kicker.dress(outfit(o, duo ? adlar()[p] : opt.isim)); }
+function dress() { const p = duo ? duo.k % 2 : 0, o = duo?.oda ? duo.kit[p] : p ? { ust: opt.ust === 4 ? 1 : 4, alt: opt.alt === 2 ? 1 : 2, ayak: opt.ayak === 1 ? 0 : 1, sac: opt.sac === 4 ? 1 : 4, renk: opt.renk === 1 ? 0 : 1 } : opt, key = JSON.stringify([o.kar, o.ust, o.alt, o.ayak, duo ? adlar()[p] : opt.isim]); comb(kicker, o); boyla(kicker, o.kar); if (kicker.key === key) return; kicker.key = key; kicker.dress(outfit(o, duo ? adlar()[p] : opt.isim)); }
 // Önizleme oyuncunun kendisidir: gündüz ışığında, sokağın boş tarafına bakan kamerayla önden ve arkadan çizilir
-const booth = new THREE.PerspectiveCamera(26, .75, .1, 200); let lookT = 0;
+const booth = new THREE.PerspectiveCamera(30, .75, .1, 200); let lookT = 0;
 function preview() { clearTimeout(lookT); lookT = setTimeout(() => { if (!$('wear').hidden) portrait(); }, 40); }
 function portrait() {
-  dress(); const p = kicker, x = $('look').getContext('2d'), hide = [ball, under, W.spot].map((o) => [o, o.visible]); for (const [o] of hide) o.visible = false; booth.position.set(0, 1.15, 3); booth.lookAt(0, .93, -1.6); p.g.visible = true;
+  dress(); const p = kicker, x = $('look').getContext('2d'), hide = [ball, under, W.spot].map((o) => [o, o.visible]); for (const [o] of hide) o.visible = false; booth.position.set(0, 1.15, 3); booth.lookAt(0, 1.0, -1.6); p.g.visible = true;
   p.loop('idle', 1, { still: true }); p.hold(0, p.b.hips.position.y, 0, new THREE.Quaternion()); p.arms(.42, -1, .02, .22, -1, .18, .9).face(0, 0, 1); gl.setPixelRatio(1); gl.setSize(360, 480, false);
   visit('okul', () => { for (const l of casts) l.shadow.needsUpdate = l.intensity > 0; for (const i of [0, 1]) { p.at(0, 0, -1.6, i ? Math.PI + .25 : -.25); comp.still(booth, 360, 480); x.drawImage(cv, i * 360, 0, 360, 480); } });
   p.tilt.position.set(0, 0, 0); p.body.position.set(0, 0, 0); for (const [o, v] of hide) o.visible = v; fw = 0;
@@ -187,7 +191,7 @@ function portrait() {
 // Bir yeri kısa süreliğine kurar, işi yapar, eskisine döner
 function visit(k, f) { const was = W.now, on = W.road.visible, exp = gl.toneMappingExposure; W.place(k); gl.toneMappingExposure = W.exp; try { return f(); } finally { W.place(was); W.road.visible = on; gl.toneMappingExposure = exp; } }
 function wardrobe() {
-  for (const [id, key, list, hue] of [['ust', 'ust', TOPS, 'shirt'], ['alt', 'alt', LOWS, 'shorts'], ['ayak', 'ayak', FEET, 'shoes'], ['sac', 'sac', HAIRS], ['renk', 'renk', HUES, 'c']]) { const box = $(id); box.textContent = ''; list.forEach(([name, k], i) => { const b = document.createElement('button'), d = document.createElement('i'), s = document.createElement('span'); if (hue) d.style.background = k[hue]; else d.hidden = true; if (k.trim) d.style.borderColor = k.trim; s.textContent = name; b.append(d, s); b.setAttribute('aria-pressed', opt[key] === i); b.onclick = () => { opt[key] = i; keepOpt(); [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', j === i)); dress(); preview(); }; box.append(b); }); }
+  for (const [id, key, list, hue] of [['kar', 'kar', KAR], ['ust', 'ust', TOPS, 'shirt'], ['alt', 'alt', LOWS, 'shorts'], ['ayak', 'ayak', FEET, 'shoes'], ['sac', 'sac', HAIRS], ['renk', 'renk', HUES, 'c']]) { const box = $(id); box.textContent = ''; list.forEach(([name, k], i) => { const b = document.createElement('button'), d = document.createElement('i'), s = document.createElement('span'); if (hue) d.style.background = k[hue]; else d.hidden = true; if (k.trim) d.style.borderColor = k.trim; s.textContent = name; b.append(d, s); b.setAttribute('aria-pressed', opt[key] === i); b.onclick = () => { opt[key] = i; keepOpt(); [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', j === i)); dress(); preview(); }; box.append(b); }); }
   $('isim').value = opt.isim; preview(); H.hairs().then(() => { dress(); if (!$('wear').hidden) preview(); }).catch(() => {});
 }
 const clean = (v) => v.replace(/[^\p{L}\p{N} .'-]/gu, '').trimStart().slice(0, 10);
@@ -256,7 +260,7 @@ function ready() { $('pass').hidden = true; $('hud').hidden = false; clock = 3 +
 const ATIS_SN = 25; let odaSon = false;
 // Kalede kim varsa onun nick'i ve kıyafeti görünür
 const KAL = { shirt: '#e0862a', sleeve: '#e0862a', trim: '#2b2f3a', shorts: '#2b3040', socks: '#e8e4da', shoes: '#33353b', gloves: '#f1ead8', style: 'baski', seed: 10 };
-function kaleGiy() { const p = duo?.oda ? 1 - duo.k % 2 : -1, key = p < 0 ? '' : p + duo.ad[p] + duo.kit[p].ust; if ((kal.key || '') === key) return; kal.key = key; kal.dress(p < 0 ? KAL : { ...outfit(duo.kit[p], duo.ad[p]), gloves: KAL.gloves }); }
+function kaleGiy() { const p = duo?.oda ? 1 - duo.k % 2 : -1, key = p < 0 ? '' : p + duo.ad[p] + duo.kit[p].ust + duo.kit[p].kar; if ((kal.key || '') === key) return; kal.key = key; boyla(kal, p < 0 ? 0 : duo.kit[p].kar); kal.dress(p < 0 ? KAL : { ...outfit(duo.kit[p], duo.ad[p]), gloves: KAL.gloves }); }
 const kalede = () => izle() && (['aim', 'run', 'fly'].includes(mode) || mode === 'result' && !cheer && !anger);
 // Kaleci ekrana dokununca kapı düzleminde o noktaya uçar
 function uc(x, y) {
@@ -291,7 +295,7 @@ const bekler = () => gecKaldi() || !!duo?.oda && !izle() && !duo.ucus && !S.hit 
 const sonucAl = () => { if (!duo?.oda || izle()) return true; const m = O.oda.atis[duo.k]; if (!m) return false; const g = ac1(m), p = duo.k % 2; duo.s[p] = g.s; duo.s[1 - p] = g.ks; duo.g[p] = g.g; return true; };
 const sayi = (v, a, b, y = 0) => Number.isFinite(v) ? clamp(v, a, b) : y;
 const ac1 = (m) => { const p = m.pre || {}; return { pas: !!m.pas, clock: sayi(m.clock, 0, 1e5), yon: sayi(m.yon, -DON, DON), ks: sayi(m.ks, 0, 1e6), done: m.done === 'gol' ? 'gol' : 'kacti', hit: String(m.hit || ''), s: sayi(m.s, 0, 1e6), g: sayi(m.g, 0, 1e3), top: BALLS.some((b) => b[0] === m.top) ? m.top : 'deri', pre: { gx: sayi(p.gx, -5, 5), gy: sayi(p.gy, 0, 5, 1.2), a: sayi(p.a, -20, 20), b: sayi(p.b, -20, 20), lob: sayi(p.lob, -5, 5), hiz: sayi(p.hiz, -1, 1), yer: !!p.yer } }; };
-const kimlikO = () => ({ ad: SR.adim(), ust: opt.ust, alt: opt.alt, ayak: opt.ayak, sac: opt.sac, renk: opt.renk, top: save.b, surum: SURUM });
+const kimlikO = () => ({ ad: SR.adim(), ust: opt.ust, alt: opt.alt, ayak: opt.ayak, sac: opt.sac, renk: opt.renk, kar: opt.kar, top: save.b, surum: SURUM });
 const SURUM = document.querySelector('meta[name=surum]')?.content || '';
 function odaBit() { odaSon = false; $('again').disabled = false; $('tur').hidden = true; $('restart').hidden = false; if (kal?.key) { const d = duo; duo = null; kaleGiy(); duo = d; } }
 function odaBasla() {
@@ -443,7 +447,7 @@ function celebrate() {
   if (gag) { kicker.prop = null; if (held) held.visible = false; W.warm.intensity = 0; for (const p of wall) p.g.visible = false; for (const o of things) { const b = o.b; if (o.man && b) o.g.visible = o.man.g.visible = o.g.position.z > 5; } gags.play(gag, t, gagX()); return; }
   kicker.prop = null; const x0 = X(L.x0), r = act[1](kicker, t), [ox, z, yaw, cz = z] = Array.isArray(r) ? r : [0, r, 0]; kicker.at(x0 + ox, 0, z - 1.6, yaw); cheerZ = Math.min(cz, 4.4) - 1.6;
   if (act[2]) for (const i of [1, 2]) { const p = wall[i], a = act[1](p, t, i); p.g.visible = true; p.at(x0 + a[0] + (i === 1 ? .7 : -.7), 0, a[1] - 1.6, 0); }
-  held ||= (() => { const m = new THREE.Mesh(W.torus, W.bun); m.scale.setScalar(.3); scene.add(m); return m; })(); held.visible = !!kicker.prop && kicker.prop[3] > .3; if (kicker.prop) held.position.set(kicker.g.position.x + kicker.prop[0], kicker.prop[1], kicker.g.position.z + kicker.prop[2]);
+  held ||= (() => { const m = new THREE.Mesh(W.torus, W.bun); m.scale.setScalar(.3); scene.add(m); return m; })(); held.visible = !!kicker.prop && kicker.prop[3] > .3; if (kicker.prop) { const s = kicker.g.scale; held.position.set(kicker.g.position.x + kicker.prop[0] * s.x, kicker.prop[1] * s.y, kicker.g.position.z + kicker.prop[2] * s.z); }
 }
 let cheerZ = 0;
 // Sahne duvar dibine sıkışmasın diye sokağın ortasına yakın kurulur
@@ -477,6 +481,7 @@ function sozSonra(s, geri, rows = []) {
   if (gol) { if (geri) k.push('can'); if (has('Barajın altından')) k.push('altindan'); if (has('Direkten')) k.push('direkgol'); if (s.tgt) k.push('hedef'); if (has('Köşe') && r < .7) k.push('kose'); if (has('Parmak ucundan') && r < .6) k.push('parmak'); if (dizi > 2 && r < .5) k.push('seri'); if (has('Abanma') && r < .4) k.push('sert'); k.push('gol'); }
   else { if (onceki > 2 && r < .7) k.push('bozuldu'); else if (kacan > 1 && r < .35) k.push('yine'); const w = SIM.DOOR_W + .55, h = SIM.DOOR_H + .55; k.push({ kaleci: 'kaleci', baraj: 'barajda', direk: 'direk', cam: 'cam', camasir: 'camasir', yavas: 'yavas', disari: 'dis', tel: 'dis' }[s.hit] || 'engel'); if ((s.hit === 'disari' || s.hit === 'tel') && Math.abs(pre.gx) < w && pre.gy < h) k.unshift('kil'); }
   // Arada sahadakiler de konuşur
+  { const l = KLAF[(duo?.oda ? duo.kit[duo.k % 2] : duo ? {} : opt).kar]; if (l && Math.random() < .3) return altyazi([['Arkadaş', any(l[gol ? 'gol' : 'kacti'])]]); }
   if (r > .72 && !(mod === 'sure')) { const q = tell?.e === (gol ? 'gol' : s.hit) ? tell.q[1] : null; if (q) return altyazi([[gol ? 'Arkadaş' : { baraj: 'Baraj', kaleci: 'Kaleci', cart: 'Satıcı' }[s.hit] || 'Arkadaş', q]]); }
   const l = soz(k, mod === 'sure' || gol && !rec.nice); if (l) altyazi(l);
 }
@@ -638,7 +643,7 @@ function keep(dt, fly) {
   const e = clamp(keepV / .74, 0, 1), P = keeper; if (e >= 1) keepL += dt * slow;
   // Top yaklaşırken dizler kırılır, kilitlenme anında gövde zaten yaylanmış olur
   const left = (L.D - .7 - S.z) / Math.max(4, S.vz), want = (mode === 'fly' || mode === 'replay') && !S.hit ? 1 - sm(.4, 1.05, left) : 0; keepR += (Math.max(want, k.lock && e < 1 ? 1 : 0) - keepR) * Math.min(1, dt * 9);
-  const n = k.s < 0 ? -1 : 1, gs = P.g.scale.x, a = Math.abs(k.s) * L.reach / gs, big = a > .5 ? 1 : 0, tx = k.s * L.reach / gs, ty = k.ty / gs, N = n > 0 ? 'L' : 'R', Fa = n > 0 ? 'R' : 'L';
+  const n = k.s < 0 ? -1 : 1, gs = P.g.scale.x, gb = P.g.scale.y, a = Math.abs(k.s) * L.reach / gs, big = a > .5 ? 1 : 0, tx = k.s * L.reach / gs, ty = k.ty / gb, N = n > 0 ? 'L' : 'R', Fa = n > 0 ? 'R' : 'L';
   P.loop('idle', time, { still: true }); const H = P.b.hips.position.y, br = Math.sin(time * 2.4);
   // Omurga: kaydın bükülmesi silinir, öne hafif bir kavis verilir
   const up = 1 - big, back = up * sm(.45, 1.1, keepL), reachU = sm(0, .9, e), low = up * sm(1.0, .45, ty) * reachU * (1 - back), curl = mixn(.13 + keepR * .05, .02, reachU * (1 - back)) + low * .2;
@@ -684,7 +689,7 @@ function people(dt) {
   });
   keep(dt, fly);
   // Vuran
-  { const kx = X(L.x0); if (cheer) celebrate(); else { let f = FROM; if (mode === 'run') f = FROM + runT / kosu * (CONTACT - FROM); else if (fly) f = CONTACT + S.t * 60; kicker.pose('kick', f); if (!fly && runT < .1) { const h = kicker.b.hips.position.clone(), w1 = mode === 'run' ? 1 - runT / .1 : 1; kicker.loop('idle', time, { w: mode === 'run' ? .86 * (1 - runT / .1) : .86, still: true }); kicker.b.hips.position.x = h.x; kicker.b.hips.position.z = h.z; kicker.face(-.3, .05, w1); } if (solak()) kicker.mirror(); kicker.at(kx, 0, 0, yonS); } }
+  { const kx = X(L.x0); if (cheer) celebrate(); else { let f = FROM; if (mode === 'run') f = FROM + runT / kosu * (CONTACT - FROM); else if (fly) f = CONTACT + S.t * 60; kicker.pose('kick', f); if (!fly && runT < .1) { const h = kicker.b.hips.position.clone(), w1 = mode === 'run' ? 1 - runT / .1 : 1; kicker.loop('idle', time, { w: mode === 'run' ? .86 * (1 - runT / .1) : .86, still: true }); kicker.b.hips.position.x = h.x; kicker.b.hips.position.z = h.z; kicker.face(-.3, .05, w1); } { const e = kicker.g.scale.x, k = fly ? 1 : mixn(1 / e, 1, mode === 'run' ? Math.min(1, runT / kosu) : 0), h = kicker.b.hips.position; /* iri ya da ufak karakter de topun yanında aynı yerde bekler */ h.x *= k; h.z *= k; } if (solak()) kicker.mirror(); kicker.at(kx, 0, 0, yonS); } }
   // Satıcıyı köşede bekleyen müşteri
   { const o = things.find((q) => q.man), p = folk[1]; p.g.visible = !!o && mode !== 'over' && !anger; if (p.g.visible) { const s = Math.sign(o.b.stop), c = things.filter((q) => q.man).map((q) => SIM.cartAt(q.b, S.clock)).find((q) => Math.abs(q.x - o.b.stop) < 6 && Math.abs(q.z - SIM.LANE) < .1), near = c && c.stop ? 1 : 0; p.buy = (p.buy || 0) + (near - (p.buy || 0)) * Math.min(1, dt * 4); p.loop('idle', time + 3, { still: true }); p.hold(0, p.b.hips.position.y, 0, q.identity()); p.at(X(s * 4.15), W.town.visible ? .09 : 0, SIM.LANE + 2.05, Math.PI + (s > 0 ? 1 : -1) * .5); const yaw = c ? clamp(Math.atan2(X(c.x - s * 4.15), c.z - SIM.LANE - 2.05) - p.g.rotation.y, -7, 7) : 0; p.face(c ? clamp(Math.atan2(Math.sin(yaw), Math.cos(yaw)), -1, 1) : Math.sin(time * .4) * .5, 0, .9); if (p.buy > .05) p.hand('R', -.22, mixn(.9, 1.12 + Math.sin(time * 2) * .04, p.buy), mixn(.1, .45, p.buy), -1, -.6, 0); } }
   for (const t of things) {
