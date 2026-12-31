@@ -36,10 +36,8 @@ export function advice(s, p) {
     case 'kaleci': return Math.abs(p.gx) < 1.2 ? 'Ortaya attın, kaleci bekliyordu. Köşeye savur.' : p.hiz < -.1 ? 'Köşe doğru, vuruş yavaş. Daha hızlı savur.' : !bent ? 'Köşe iyi, bir de falso ver ki kaleci ters kalsın.' : p.gy < 1.2 ? 'Alçak topu uzanıp aldı. Üst köşeyi dene.' : 'Az kalmış. Çizgini direğin dibinde bitir.';
     case 'camasir': return 'Çamaşırın yanından dolan ya da altından yerden gönder.';
     case 'car': return 'Arabanın öbür yanından dolan ya da üstünden aşır.';
-    case 'masa': return 'Masa alçak, biraz havalandırman yeter.';
+    case 'sira': return 'Bank alçak, biraz havalandırman yeter.';
     case 'cop': return 'Konteynerin yanından dolan ya da üstünden aşır.';
-    case 'maket': return 'Maket ince, azıcık eğri çizsen yanından geçer.';
-    case 'bank': return 'Kulübenin öbür yanından eğri çiz.';
     case 'cart': return 'Tezgâhın geçmesini bekle, sonra vur.';
     case 'cam': return out ? 'Çizgiyi pencerede bitirdin. Parmağını kapının içinde kaldır.' : 'Havada fazla kırdın. Vuruştan sonra parmağını az oynat.';
     case 'direk': return 'Santim meselesi. Çizgini bir karış içeride bitir.';

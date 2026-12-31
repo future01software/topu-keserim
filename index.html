@@ -232,7 +232,6 @@ window.SIM=(()=>{
   // n: kaçıncı atış (0'dan). Engeller birbirinden en az 5,5 m aralıklı dizilir.
   // turn: aynı atış tekrarlanınca satıcılar başka yoldan gelsin diye değişir
   // mek: sokak, okul, yagmur, hali. sur: sürpriz atış (altin, abi, poyraz)
-  const ESYA={sokak:{},yagmur:{},okul:{look:'masa',w:1.55,h:.76,l:2.74},hali:{look:'bank',x:3.1,w:1.1,h:1.6,l:2.6}};
   function level(n,seed,turn=0,mek='sokak',sur=null){
     const r=rng(seed*7919+n*104729+1), q0=rng(seed*431+Math.floor((n-1)/5)*89+7);
     // Atış yeri: her beş atışta sağ, sol, yakın, uzak ve orta karışık sırayla birer kez gelir
@@ -244,22 +243,24 @@ window.SIM=(()=>{
     const near=yer==='yakin',wz=near?6.4:8;wall(wz,near?(n>7?3:2):wc,clamp(L.x0*(1-wz/D)+(n?(r()-.5)*.8:0),-2.6,2.6),n>2);
     // Sokakta baraj kurulmaz: engel sokağın kendisidir. Üçüncü atıştan sonra yakında da park etmiş araba durabilir, kaleci biraz daha çeviktir
     if(!L.acik){L.kids=[];L.keeper*=1.14;const q=rng(seed*271+n*3571+11);if(n>2&&q()<.6){const s=q()<.75?-(Math.sign(L.x0)||1):Math.sign(L.x0)||1;L.boxes.push({kind:'car',x:s*2.84,z:7.4,w:1.7,h:1.35,l:3.6,amp:0,hue:Math.floor(q()*4)})}}
-    let kinds=['sheet','car','cart','sheet'],carts=0;
+    let kinds=['sheet','car','cart','sheet'],carts=0,cop=0;
     for(let z=14,i=0;z<D-4.5;z+=5.6,i++){
-      if(n===0)break;
+      if(n===0||mek==='hali')break; // halı sahada baraj ile kaleciden başka engel olmaz
       if(n<3&&i>0)break;
       let k=n===1?'sheet':n===2?'car':kinds[Math.floor(r()*kinds.length)];
       if(k==='cart'&&(mek!=='sokak'||++carts>1))k=mek==='sokak'?'car':'dur';
-      // Çamaşır yalnız mahallede asılır; okul bahçesi ile halı sahada oranın kendi eşyası durur
-      if(k==='sheet'&&L.acik)k=n===1||r()<.5?'car':'dur';
+      // Çamaşır yalnız kuru sokakta asılır; öteki yerlerde oraya ait bir engel durur
+      if(k==='sheet'&&mek!=='sokak')k=n===1||r()<.5?'dur':'car';
+      if(k==='dur'&&cop++)k='car'; // bir atışta en çok bir konteyner
       const s=r()<.5?-1:1;
       if(k==='sheet'){const w=2.6+r()*1.8,bot=.9+r()*.9;L.sheets.push({x:s*(HALF-.3-w/2),z,w,bot,top:bot+1.7,hue:Math.floor(r()*5)})}
-      if(k==='car')L.boxes.push({kind:'car',x:s*2.84,z,w:1.7,h:1.35,l:3.6,amp:0,hue:Math.floor(r()*4)});if(k==='car'&&ESYA[mek].look){const c=L.boxes[L.boxes.length-1];Object.assign(c,ESYA[mek],{x:s*(ESYA[mek].x||2.6)})}
-      // Satıcı yalnız mahallede gezer; öteki yerlerde oraya ait duran bir engel çıkar
-      if(k==='dur')L.boxes.push(mek==='hali'?{kind:'car',look:'maket',x:s*(.4+r()*1.5),z,w:.5,h:1.8,l:.14}:{kind:'car',look:'cop',x:s*(mek==='okul'?3.6:3),z,w:1.25,h:1.2,l:.95});
+      // Okul bahçesine araba girmez: kenarda, üstünde çantalar duran bank vardır
+      if(k==='car')L.boxes.push(mek==='okul'?{kind:'car',look:'sira',x:s*3.4,z,w:.5,h:.86,l:1.8}:{kind:'car',x:s*2.84,z,w:1.7,h:1.35,l:3.6,amp:0,hue:Math.floor(r()*4)});
+      // Satıcı yalnız kuru sokakta gezer; yağmurda ve okulda onun yerine kenarda çöp konteyneri durur
+      if(k==='dur')L.boxes.push({kind:'car',look:'cop',x:s*(mek==='okul'?3.6:3),z,w:1.25,h:1.2,l:.95});
       if(k==='cart')for(let q=0;q<2;q++)L.boxes.push({kind:'cart',w:1.3,h:1.9,l:.8});
     }
-    const count=n?1+Math.floor(r()*2):1;
+    const count=mek==='hali'?0:n?1+Math.floor(r()*2):1;
     for(let i=0;i<count;i++){const p={x:(r()-.5)*5,y:.8+r()*1.3,z:(near?9.5:11)+i*5.6};if(p.z<D-3)L.simits.push(p)}
     // Hedef: kapıya tebeşirle çizilmiş daire; her üç atışta bir ipte sallanan lastik
     {const q=rng(seed*613+n*7907+3);L.target=n>2&&n%3===0?{swing:1,x:(q()-.5)*1.8,top:2.72,len:1.35,amp:.42+q()*.16,w:1.7+q()*.7,ph:q()*6.28,r:.5}:{x:(q()-.5)*3.6,y:.65+q()*1.2,r:.5}}

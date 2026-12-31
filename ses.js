@@ -27,7 +27,7 @@ export const TARIF = {
   file: () => new Kayit(.6).gur(2600, .35, .5, .075, .022).gur(5200, .5, .16, .05, .03).gur(900, .45, .3, .09, .03).kip(82, .2, .05, .3, .01).tik(26, 1800, 4800, .07, .05, .1, .004).oda(.15).bitir(.8, 1),
   // Garaj kapısı: ince sac levha gümler, sonra yuvasında zangırdar
 kapi: () => { const k = new Kayit(.8).gur(420, .5, .7, .03); [[58, .9, .1], [91, .7, .12], [143, .5, .12], [212, .6, .1], [297, .45, .08], [431, .28, .06], [640, .12, .05]].forEach(([f, g, w]) => k.kip(f, g, w, .05)); for (let i = 0, t = .06; i < 4; i++, t += .05 + rnd() * .02) k.gur(1100 + rnd() * 500, .8, .14 * Math.exp(-i * .6), .01, .001, t); return k.oda(.3).bitir(.85, 1.1); },
-  // İnce sac (klima, çöp konteyneri, araba) ve tok yüzey (masa, tahta)
+  // İnce sac (klima, çöp konteyneri, araba) ve tok yüzey (bank, tahta)
   sac: () => { const k = new Kayit(.4).gur(1500, .6, .5, .008); [[214, .7, .06], [391, .5, .07], [702, .28, .05], [1130, .12, .04]].forEach((m) => k.kip(...m)); return k.oda(.2).bitir(.8, 1.1); },
   tok: () => new Kayit(.25).gur(900, .6, .6, .007).kip(168, .8, .03, .3).kip(342, .3, .02).oda(.2).bitir(.8, 1.1),
   // Tahta kapı
