@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Topu Keserim</title>
-<meta name="claude:search" content="Topu Keserim, tarayıcıda oynanan 3D mahalle futbolu oyunu. Oyuncu topa basıp parmağını kapıya doğru savurur; çizginin ucu köşeyi, eğrisi falsoyu, hızı vuruşun sertliğini belirler. Topu havada da parmağıyla ya da ok tuşlarıyla yönetir; barajın, çamaşırların, gezen simitçilerin ve arabaların arasından geçirip garaj kapısına gol atar. Cam kırılırsa komşular pencereye çıkıp kızar; gollerde zabıta baskını, anne terliği, çaycı ve düğün konvoyu gibi komik sevinçler ve ağır çekim tekrar var. Kapıdaki tebeşir hedefi ya da sallanan lastiği vurmak çarpanı büyütür; görevler yeni toplar açar. Bizim sokak, okul bahçesi, yağmurlu sokak ve halı sahada oynanır; altın vuruş, kaleye geçen mahalle abisi ve poyraz gibi sürpriz atışlar çıkar. İki kişi tek telefonla elden ele beşer atışlık maç yapabilir, oyuncunun kıyafeti ve sırt ismi seçilir. Free kick, street football, arcade game.">
+<meta name="claude:search" content="Topu Keserim, tarayıcıda oynanan 3D mahalle futbolu oyunu. Oyuncu topa basıp parmağını kapıya doğru savurur; çizginin ucu köşeyi, eğrisi falsoyu, hızı vuruşun sertliğini belirler. Topu havada da parmağıyla ya da ok tuşlarıyla yönetir; barajın, çamaşırların, seyyar satıcıların ve arabaların arasından geçirip garaj kapısına gol atar. Cam kırılırsa komşular pencereye çıkıp kızar; gollerde zabıta baskını, anne terliği, çaycı ve düğün konvoyu gibi komik sevinçler ve ağır çekim tekrar var. Kapıdaki tebeşir hedefi ya da sallanan lastiği vurmak çarpanı büyütür; görevler yeni toplar açar. Bizim sokak, okul bahçesi, yağmurlu sokak ve halı sahada oynanır; altın vuruş, kaleye geçen mahalle abisi ve poyraz gibi sürpriz atışlar çıkar. İki kişi tek telefonla elden ele beşer atışlık maç yapabilir, oyuncunun kıyafeti ve sırt ismi seçilir. Free kick, street football, arcade game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","sade":"https://cdn.jsdelivr.net/npm/meshoptimizer@0.25.0/meshopt_simplifier.module.js"}}</script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -237,7 +237,7 @@ window.SIM=(()=>{
     // Atış yeri: her beş atışta sağ, sol, yakın, uzak ve orta karışık sırayla birer kez gelir
     const yer=n?['sag','sol','yakin','uzak','orta'].map(k=>[q0(),k]).sort((a,b)=>a[0]-b[0])[(n-1)%5][1]:'orta', u=r(), far=Math.min(n,14);
     const D={sag:19+far*.5+u*3,sol:19+far*.5+u*3,yakin:16+u*2.5,uzak:26+far*.7+u*2,orta:22+far*.7}[yer];
-    const L={n,D,yer,mek,sur,acik:mek==='okul'||mek==='hali',wet:mek==='yagmur',wind:sur==='poyraz'?(rng(seed*53+n*19+2)()<.5?-1:1)*9:0,reach:sur==='abi'?2.05:1.9,x0:n?{sag:2+u*1.1,sol:-2-u*1.1,yakin:(r()-.5)*3,uzak:(r()-.5)*4,orta:(r()-.5)*1.6}[yer]:0,kids:[],boxes:[],sheets:[],simits:[],keeper:Math.min(1.7+n*.13,3.7)*(mek==='yagmur'?.88:1)+(sur==='abi'?.5:0)};
+    const L={n,D,yer,mek,sur,acik:mek==='okul'||mek==='hali',wet:mek==='yagmur',wind:sur==='poyraz'?(rng(seed*53+n*19+2)()<.5?-1:1)*9:0,reach:sur==='abi'?2.05:1.9,x0:n?{sag:2+u*1.1,sol:-2-u*1.1,yakin:(r()-.5)*3,uzak:(r()-.5)*4,orta:(r()-.5)*1.6}[yer]:0,kids:[],boxes:[],sheets:[],keeper:Math.min(1.7+n*.13,3.7)*(mek==='yagmur'?.88:1)+(sur==='abi'?.5:0)};
     const wall=(z,count,cx,jump)=>{for(let i=0;i<count;i++)L.kids.push({x:cx+(i-(count-1)/2)*.56,z,jump,ph:r()*.25,look:Math.floor(r()*1e6)})};
     const wc=Math.min(3+Math.floor(n/4),5);
     const near=yer==='yakin',wz=near?6.4:8;wall(wz,near?(n>7?3:2):wc,clamp(L.x0*(1-wz/D)+(n?(r()-.5)*.8:0),-2.6,2.6),n>2);
@@ -260,8 +260,6 @@ window.SIM=(()=>{
       if(k==='dur')L.boxes.push({kind:'car',look:'cop',x:s*(mek==='okul'?3.6:3),z,w:1.25,h:1.2,l:.95});
       if(k==='cart')for(let q=0;q<2;q++)L.boxes.push({kind:'cart',w:1.3,h:1.9,l:.8});
     }
-    const count=mek==='hali'?0:n?1+Math.floor(r()*2):1;
-    for(let i=0;i<count;i++){const p={x:(r()-.5)*5,y:.8+r()*1.3,z:(near?9.5:11)+i*5.6};if(p.z<D-3)L.simits.push(p)}
     // Hedef: kapıya tebeşirle çizilmiş daire; her üç atışta bir ipte sallanan lastik
     {const q=rng(seed*613+n*7907+3);L.target=n>2&&n%3===0?{swing:1,x:(q()-.5)*1.8,top:2.72,len:1.35,amp:.42+q()*.16,w:1.7+q()*.7,ph:q()*6.28,r:.5}:{x:(q()-.5)*3.6,y:.65+q()*1.2,r:.5}}
     const cs=L.boxes.filter(b=>b.kind==='cart'),r2=rng(seed*31+n*977+turn*7717+5);plan(cs,r2);
@@ -309,11 +307,11 @@ window.SIM=(()=>{
     let a=p.a||0,c=p.b||0;const most=Math.max(0,19*T-Math.abs(dx)),all=Math.abs(a)+Math.abs(c);if(all>most){a*=most/all;c*=most/all}
     for(let k=0;k<30;k++){let far=0;for(let u=.1;u<1;u+=.1)far=Math.max(far,Math.abs(L.x0+dx*u+a*u*(1-u)+c*u*(1-u)*(1-2*u)));if(far<HALF-.35)break;a*=.94;c*=.94}
     const g0=G*b.agir,rise=Math.max(clamp(g0*T*T/8,.25,2.1),over(L,b,p,gy))+(p.lob||0),g=p.yer?1:8*rise/(T*T)/g0,vy=p.yer?.4:Math.min(18,(gy-R)/T+4*rise/T);
-    return{L,clock,b,T,hz:h,gap:9,dx,a,c,cv:1,g,t:0,x:L.x0,y:R,z:0,vx:(dx+a+c)/T,vy,vz,energy:1,wx:0,wy:0,ev:[],got:L.simits.map(()=>false),
+    return{L,clock,b,T,hz:h,gap:9,dx,a,c,cv:1,g,t:0,x:L.x0,y:R,z:0,vx:(dx+a+c)/T,vy,vz,energy:1,wx:0,wy:0,ev:[],
     walls:0,hit:null,hitT:0,done:null,k:{x:0,p:0,s:0,ty:1.2,lock:false}}}
   // Topun kendi huyu (yalpalama, sürtünme) yolu kaydırır; boş sokakta deneme atışıyla nişan düzeltilir.
   function shot(L,clock=0,ball='deri',pre={}){
-    const b=BALLS[ball]||DERI,gx=pre.gx??0,gy=pre.gy??1.2,E={...L,wallZ:L.kids.length?L.kids[0].z:0,wind:0,deneme:1,kids:[],boxes:[],sheets:[],simits:[],keeper:0};let ax=gx,ay=gy;
+    const b=BALLS[ball]||DERI,gx=pre.gx??0,gy=pre.gy??1.2,E={...L,wallZ:L.kids.length?L.kids[0].z:0,wind:0,deneme:1,kids:[],boxes:[],sheets:[],keeper:0};let ax=gx,ay=gy;
     for(let i=0;i<3;i++){const s=make(E,clock,b,pre,ax,ay);s.k={x:99,p:0,s:0,ty:1,lock:true};while(s.z<L.D-R-1e-6&&s.t<6&&!s.done)step(s,0,0);if(s.walls)break;ax+=clamp(gx-s.x,-.8,.8);if(!pre.yer)ay+=clamp(gy-s.y,-.8,.8)}
     return make({...L,wallZ:E.wallZ},clock,b,pre,ax,ay)}
 
@@ -348,7 +346,6 @@ window.SIM=(()=>{
     if(s.y<R){s.y=R;s.g=1;if(s.vy<-1){s.ev.push('sek');s.vz*=L.wet?.98:.95}s.vy=s.vy<-.6?-s.vy*b.sek*(L.wet?.7:1):0}
     if(s.y>4.6){s.y=4.6;s.vy=Math.min(0,s.vy)}
     if(Math.abs(s.x)>HALF-R){s.x=Math.sign(s.x)*(HALF-R);s.vx*=-b.duvar;s.wx*=-.35;s.cv=0;if(!s.hit)s.walls++;s.ev.push('duvar')}
-    L.simits.forEach((p,i)=>{if(!s.got[i]&&!s.hit&&Math.hypot(s.x-p.x,s.y-p.y,s.z-p.z)<.62){s.got[i]=true;s.energy=Math.min(1,s.energy+.35);s.ev.push('simit')}});
     for(const k of L.kids){const y=kidY(k,s.t);if(!s.hit&&y>.2&&Math.abs(s.z-k.z)<.12&&Math.abs(s.x-k.x)<.3&&s.y+R*.6<y+.06)s.alt=true;const v=s.vz,h=s.y-y;if(!bounceBox(s,k.x,y+.88,k.z,.24,.88,.17,.12))continue;
       // Kafanın üstünden ya da omuzdan sıyıran top yavaşlayıp yoluna gider, gövdeye çarpan geri seker
       if(!s.hit&&(h>1.5||s.vz>v*.6)){s.vz=Math.max(s.vz,v*(s.t-(s.gt??-1)>.12?.72:1));s.vy=Math.max(s.vy,h>1.5?1.5:s.vy);s.vx+=(s.x-k.x)*2.5;if(s.t-(s.gt??-1)>.12)s.ev.push('siyir');s.gt=s.t}
@@ -392,15 +389,13 @@ window.SIM=(()=>{
   }
   // Parmak şimdiki yerinde kalırsa topun geçeceği noktalar, 0,8 metrede bir. hit: yolun bittiği engel
   function peek(s,sx,sy,len){
-    const c={...s,ev:[],got:[...s.got],k:{...s.k}},P=[],gap=.8;let next=(Math.floor(s.z/gap)+1)*gap;
+    const c={...s,ev:[],k:{...s.k}},P=[],gap=.8;let next=(Math.floor(s.z/gap)+1)*gap;
     while(!c.done&&!c.hit&&c.z<s.z+len){step(c,sx,sy);if(!c.hit&&c.z>=next){P.push([c.x,c.y,c.z]);next+=gap}}
     return{P,hit:c.hit,goal:c.done==='gol',end:[c.x,c.y,c.z]};
   }
   function points(s){
     const rows=[['Gol',100]];
     if(s.tgt)rows.push(s.L.target.swing?['Lastikten',300]:['Hedef',200]);
-    const n=s.got.filter(Boolean).length;
-    if(n)rows.push(['Simit',50*n]);
     if(s.walls)rows.push(['Duvardan',75]);
     if(Math.abs(s.end.x)>1.7&&s.end.y>1.5)rows.push(['Köşe',100]);
     if(Math.abs(s.end.vx)>3.5)rows.push(['Falso',50]);

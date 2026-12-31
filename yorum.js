@@ -29,7 +29,6 @@ const SOZ = {
   hedef: ['B:On ikiden vurdu, düğünde balonları buna patlattırın!', 'C:Usta tam ortasına, cetvelle çizsen olmaz!'],
   can: ['B:Bir hak geri geldi, bunu da müesseseden say!', 'C:Usta veresiye defterinden bir hak sildim!'],
   parmak: ['B:Kalecinin tırnağına değdi, manikür de bizden!', 'C:Usta eldiveni bir beden büyük olsa tutardı!'],
-  simit: ['B:Simidin içinden geçirdi, susamı bile dökülmedi!', 'C:Usta canım simit çekti, koşup alayım mı?'],
   seri: ['B:Yine attı! Çırak, kalecinin sandalyesini hazırla, ağlayacak.', 'C:Usta kaç oldu, parmağım yetmiyor!', 'B:Dur durak bilmiyor, cumartesi kuyruğu gibi!'],
   kaleci: ['B:Kaleci aldı! Bebek gibi de sarıldı.', 'C:Usta kaleci bugün kahvaltı etmiş belli!', ['B:Nasıl çıkardı onu?', 'C:Dün akşam bizim kapıda çalıştı usta.'], 'B:Kalecinin kucağına bıraktın, bir de bayram şekeri ver!'],
   barajda: ['B:Barajdan döndü, çocuğun fırçası bozuldu!', 'C:Usta ortadakinin göğsünde topun izi çıktı!', 'B:Et duvarı bu, matkapla girilmez!', ['C:Barajı görmedi mi usta?', 'B:Perçemi gözüne girmiş, gelsin alalım.']],

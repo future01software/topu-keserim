@@ -84,8 +84,8 @@ export function street(scene, SIM, low) {
         B.plane('shop', 0, 1.45, -.2, w * .72, 2.3); for (let q = 0; q <= 4; q++) B.box('dark', (q / 4 - .5) * w * .72, 1.45, -.14, .07, 2.3, .1); B.box('dark', 0, .36, -.12, w * .72, .1, .14);
         const [t, bg, ink] = NAMES[ni++ % 6], m = new THREE.MeshStandardMaterial({ map: D.sign(t, bg, ink), roughness: .4 }); m.emissiveMap = m.map; m.emissive = C('#ffffff'); m.emissiveIntensity = .85;
         const q = new THREE.Mesh(new THREE.BoxGeometry(w * .62, .56, .16), m); q.applyMatrix4(F.clone().multiply(new THREE.Matrix4().makeTranslation(s * (a + w / 2), 3.02, .1))); half.add(q);
-        // Kasalar ve sebze
-        for (let q = 0; q < 3; q++) { const u = w * .16 + q * .56; B.box('wood', u, .3, .34, .5, .26, .42, -.25); B.solid(u, .3, .34, .5, .5, .42); for (let z = 0; z < 9; z++) B.put(['pot', 'leaf', 'pot'][q], new THREE.IcosahedronGeometry(.075, 1), new THREE.Matrix4().setPosition(u - .17 + (z % 3) * .17, .46 + ((z / 3 | 0) - 1) * -.03, .2 + (z / 3 | 0) * .13)); }
+        // Kasalar ve sebze; vuruşun yapıldığı yere konmaz, oyuncu orada durur
+        if (a + w < -5 || a > 2) for (let q = 0; q < 3; q++) { const u = w * .16 + q * .56; B.box('wood', u, .3, .34, .5, .26, .42, -.25); B.solid(u, .3, .34, .5, .5, .42); for (let z = 0; z < 9; z++) B.put(['pot', 'leaf', 'pot'][q], new THREE.IcosahedronGeometry(.075, 1), new THREE.Matrix4().setPosition(u - .17 + (z % 3) * .17, .46 + ((z / 3 | 0) - 1) * -.03, .2 + (z / 3 | 0) * .13)); }
       } else { B.box('wood', -w * .27, 1.1, -.18, 1.05, 2.2, .08); B.box('dark', -w * .27, 1.72, -.13, .7, .6, .02); B.box('stone', -w * .27, .06, .18, 1.3, .14, .34); pane(B, r, w * .2, 1.75, 1.3, 1.4, r() < .5); for (let q = 0; q < 8; q++) B.box('dark', w * .2 - .58 + q * .166, 1.75, .02, .02, 1.4, .02); }
       B.put('steel', new THREE.CylinderGeometry(.05, .05, h - .2, 8), new THREE.Matrix4().setPosition(-w / 2 + .14, h / 2, .1));
       if (r() < .6) { const d = new THREE.SphereGeometry(.42, 14, 6, 0, 6.3, 0, .8); B.put('frame', d, new THREE.Matrix4().makeRotationX(-1.1).setPosition((r() - .5) * w * .6, h + .9, -.6)); B.box('dark', 0, h + .4, -.7, .04, .7, .04); }
