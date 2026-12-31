@@ -53,15 +53,15 @@ function ambient() {
 }
 let sekT = 0;
 const SND = {
-  vur() { const h = pre.hiz; knock(.68 + h * .2, 1 - h * .06); }, direk() { play('direk', .42); },
+  vur() { const h = pre.hiz; knock(.68 + h * .2, 1 - h * .06); }, direk() { play('direk', .7); },
   // Peş peşe seken top her seferinde ses çıkarmaz
   sek() { const n = time; if (n - sekT < .28) return; sekT = n; knock(.13, 1.12); }, duvar() { knock(.26, .92); },
   siyir() { play('govde', .2, 1.2); }, klima() { play('sac', .4, 1.25); }, masa() { play('tok', .4); }, bank() { play('sac', .35, .9); }, cop() { play('sac', .5, .6); }, maket() { play('tok', .3, 1.4); },
   simit() { tone(880, .12, .16, 'triangle'); tone(1320, .2, .16, 'triangle', 1320, .08); },
   baraj() { play('govde', .45); }, camasir() { play('file', .25, .6); }, car() { play('sac', .5, .75); for (let i = 0; i < 5; i++) tone(i % 2 ? 620 : 820, .16, .025, 'square', i % 2 ? 620 : 820, .2 + i * .2); }, cart() { play('tok', .4, .8); },
-  kaleci() { play('eldiven', .5); }, disari() { knock(.22, .85); }, cam() { for (let i = 0; i < 9; i++) tone(1800 + Math.random() * 2600, .25 + Math.random() * .3, .1, 'triangle', 1500, i * .035); hiss(5000, .4, .5, 0, 'highpass'); },
+  kaleci() { play('eldiven', .5); }, disari() { knock(.22, .85); }, cam() { play('cam', .8); },
   hedef() { [660, 880, 1175, 1568].forEach((f, i) => tone(f, .3, .14, 'triangle', f, .06 + i * .07)); hiss(3000, .25, .12, .02); },
-  tel() { play('tel', .35); },
+  tel() { play('tel', .7); },
   gol() { if (W.netted) play('file', .8); else play(L.mek === 'yagmur' ? 'tahta' : 'kapi', .75); },
 };
 
@@ -670,7 +670,7 @@ function frame(now) {
   settle(); ag(dt);
   if (S.hit === 'cam') { const g = S.t - S.hitT + (mode === 'result' ? resT : 0); ball.position.z = L.D + g * 5; ball.visible = g < .16; } else ball.visible = true;
   { const h = Math.max(0, ball.position.y - R); under.visible = ball.visible && h < 1.6 && ball.position.z < L.D; under.position.set(ball.position.x, .014, ball.position.z); under.scale.setScalar(R * (2.5 + h * 1.4)); under.material.opacity = .85 * (1 - h / 1.6) ** 2; }
-  W.aim(L.target, S.clock + aimT, S.tgt ? aimT : 0); people(dt); kicker.g.visible = !menu; if (menu && !calm) { ballSpin.premultiply(q.setFromAxisAngle(ax.set(0, 1, 0), dt * .35)); } neighbours(dt); if (W.fall(dt * slomo) && Math.random() < .5) tone(2600 + Math.random() * 2600, .12, .05, 'triangle', 2000); simits.forEach((m, i) => { const p = L.simits[i]; m.visible = !S.got[i]; m.position.set(X(p.x), p.y + Math.sin(time * 2 + i) * .05, p.z); m.rotation.y = time * 1.1 + i; });
+  W.aim(L.target, S.clock + aimT, S.tgt ? aimT : 0); people(dt); kicker.g.visible = !menu; if (menu && !calm) { ballSpin.premultiply(q.setFromAxisAngle(ax.set(0, 1, 0), dt * .35)); } neighbours(dt); W.fall(dt * slomo); simits.forEach((m, i) => { const p = L.simits[i]; m.visible = !S.got[i]; m.position.set(X(p.x), p.y + Math.sin(time * 2 + i) * .05, p.z); m.rotation.y = time * 1.1 + i; });
 
   const w = innerWidth, h = innerHeight; if (fw !== w || fh !== h) { fw = w; fh = h; gl.setPixelRatio(ratio); gl.setSize(w, h, false); comp.size(Math.floor(w * ratio), Math.floor(h * ratio)); const k = Math.min(1, (low ? 440 : 640) / Math.max(w, h)); W.ref.setSize(Math.round(w * k), Math.round(h * k)); }
   const tall = w / h < .8; camera.aspect = w / h; camera.fov = mode === 'replay' ? (tall ? 60 : 44) : cheer ? (tall ? 58 : 40) : (wide = mode === 'aim' ? 0 : mode === 'run' ? wide : Math.min(1, wide + dt * 1.6), mixn(tall ? 52 : 42, tall ? 66 : 50, mode === 'menu' || mode === 'over' ? 1 : sm(0, 1, wide)) + Math.abs(yonS) * 30 - kisik * (tall ? 12 : 8)); camera.updateProjectionMatrix();
