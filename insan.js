@@ -107,6 +107,13 @@ export class Person {
     for (let i = 0; i < 22; i++) { q1.fromArray(data, a + 3 + i * 4).normalize(); q2.fromArray(data, b + 3 + i * 4).normalize(); q1.slerp(q2, t); this.list[i].quaternion.slerp(q1, w); }
     return this;
   }
+  // Duruşu sağ sol aynalar: sağ ayakla vuran klip sol ayakla vurur. Kemiklerin dinlenme dönüşü sıfır olduğu için
+  // yerel dönüşü aynalamak yeter; gövde aynalanmadığından sırttaki yazı düz kalır
+  mirror() {
+    const flip = (q) => q.set(q.x, -q.y, -q.z, q.w); this.b.hips.position.x *= -1;
+    for (const o of this.list) { const n = o.name, e = n.slice(-1), t = e === 'L' && this.b[n.slice(0, -1) + 'R']; if (t) { q1.copy(o.quaternion); flip(o.quaternion.copy(t.quaternion)); flip(t.quaternion.copy(q1)); } else if (e !== 'R') flip(o.quaternion); }
+    return this;
+  }
   loop(name, time, o) { return this.pose(name, (time * 60) % (clips[name].frames - 1), o); }
   // Kemiği modele göre verilen yöne çevirir (kol ve bacak uzatmak için)
   aim(bone, child, x, y, z, w = 1) {
