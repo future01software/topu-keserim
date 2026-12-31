@@ -583,17 +583,20 @@ function read(now) {
 }
 const BALLS_F = () => SIM.BALLS[cur()].falso, power = (h) => h > .55 ? 'Abanma' : h > .1 ? 'Sert' : h > -.5 ? 'Plase' : 'Yavaş';
 // Vuruş barı: çizgi bitince ibre gidip gelir, dokununca durur. Yeşilde vuruş çizildiği gibi gider;
-// yeşilden uzaklaştıkça top durduğu yana kaçar ve hızı düşer. x: ibrenin yeri, -1..1
-let hb = null; const YESIL = .25;
+// yeşilden uzaklaştıkça top durduğu yana kaçar ve hızı düşer. x: ibrenin yeri, -1..1; m: yeşilin ortası, y: yarı eni
+let hb = null;
 const ibre = (t) => { const u = t % 1; return u < .5 ? 4 * u - 1 : 3 - 4 * u; };
 function barAc(v) {
   if (duo?.oda && O.oda.hazir < duo.k) { kick(); return; }
-  // Seviye arttıkça ibre hızlanır; karşılıklıda ikisi için de aynıdır
-  hb = { t: 0, x: 0, sn: duo ? 1.5 : Math.max(1.15, 1.7 - L.n * .035) }; pre = v; $('bar').hidden = true; $('vbar').hidden = false; $('vbarI').parentElement.w = $('vbarI').parentElement.clientWidth; $('ogut').textContent = ''; say('', '');
+  // Yeşilin yeri her atışta değişir. Seviye arttıkça ibre hızlanır, yeşil daralır; sert vuruşta yeşil daha da dardır.
+  // Karşılıklıda aynı turda ikisine de aynı bar çıkar
+  const r = duo ? SIM.rng(seed * 31 + (duo.k >> 1) * 977 + 5) : Math.random, sert = .03 * Math.max(0, v.hiz);
+  hb = { t: 0, x: 0, m: (r() - .5) * 1.1, y: (duo ? .16 : Math.max(.13, .19 - L.n * .006)) - sert, sn: duo ? 1.15 : Math.max(.95, 1.35 - L.n * .04) };
+  { const p = (d) => (50 + (hb.m + d) * 50).toFixed(1) + '%', y = hb.y; $('vbarI').parentElement.style.background = `linear-gradient(90deg,#c22f24 ${p(-y - .42)},#e0862a ${p(-y - .24)},#f2c230 ${p(-y - .1)},#f2c230 ${p(-y - .01)},#2fa84f ${p(-y)},#2fa84f ${p(y)},#f2c230 ${p(y + .01)},#f2c230 ${p(y + .1)},#e0862a ${p(y + .24)},#c22f24 ${p(y + .42)})`; } pre = v; $('bar').hidden = true; $('vbar').hidden = false; $('vbarI').parentElement.w = $('vbarI').parentElement.clientWidth; $('ogut').textContent = ''; say('', '');
 }
 const barKapa = () => { hb = null; $('vbar').hidden = true; };
 function barVur() {
-  if (!hb || hb.t < .09) return; const x = hb.x, k = clamp((Math.abs(x) - YESIL) / (1 - YESIL), 0, 1), s = Math.sign(x), tam = pre; barKapa();
+  if (!hb || hb.t < .09) return; const x = hb.x - hb.m, k = clamp((Math.abs(x) - hb.y - .02) / .6, 0, 1), s = Math.sign(x), tam = pre; barKapa();
   if (k) pre = { ...pre, gx: pre.gx + s * k * 1.7, gy: pre.yer ? pre.gy : Math.max(R, pre.gy + s * k * .8), hiz: clamp(pre.hiz - k * .9, -1, 1) };
   const q = SIM.shot(L, clock, cur(), pre); if (kick() === false) { pre = tam; return; }
   if (!k) tone(1320, .12, .09, 'triangle', 1760); else tone(240 - 90 * k, .16, .09, 'sawtooth', 120); say(k ? k < .45 ? 'Az kaçtı' : 'Kötü vurdun' : 'Tam yeşil!', `${power(pre.hiz)}, ${Math.round(q.vz * 3.6)} km/s`);
