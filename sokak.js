@@ -155,7 +155,7 @@ export function street(scene, SIM, low) {
   /* Zemin: ıslak asfalt, aynalı su birikintileri */
   const ref = (S.ref = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }));
   const U = { tRef: { value: ref.texture }, mRef: { value: new THREE.Matrix4() }, tPud: { value: D.puddles() }, kRef: { value: 1 }, kWet: { value: 0 }, kPud: { value: 0 }, tim: { value: 0 } };
-  const am = std({ ...T.asphalt, normalScale: new THREE.Vector2(.8, .8), color: '#c4c6cc' });
+  const am = std({ ...T.asphalt, normalScale: new THREE.Vector2(.8, .8), color: '#c4c6cc' }); S.asfalt = am;
   am.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 mRef;varying vec4 vRef;varying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;vRef=mRef*vec4(vWp,1.);');

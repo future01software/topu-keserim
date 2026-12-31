@@ -135,7 +135,7 @@ function build() {
   { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 2, 32, 32, 32); f.addColorStop(0, 'rgba(0,0,0,.9)'); f.addColorStop(.45, 'rgba(0,0,0,.5)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); under = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); under.rotation.x = -Math.PI / 2; under.renderOrder = 1; scene.add(under); } photo(); wear(save.b);
   for (const [l, k] of TEE) { const p = new H.Person(l, k); scene.add(p.g); wall.push(p); }
   kicker = new H.Person('c', outfit()); scene.add(kicker.g);
-  keeper = kal = new H.Person('k', { shirt: '#5c6068', sleeve: '#5c6068', trim: '#c9a24a', shorts: '#23262d', socks: '#d8d4ca', shoes: '#33353b', gloves: '#c08a3c', style: 'baski', seed: 10 }); scene.add(keeper.g);
+  keeper = kal = new H.Person('k', { shirt: '#e0862a', sleeve: '#e0862a', trim: '#2b2f3a', shorts: '#2b3040', socks: '#e8e4da', shoes: '#33353b', gloves: '#f1ead8', style: 'baski', seed: 10 }); scene.add(keeper.g);
   // Mahallenin abisi: daha iri, atletli
   abi = new H.Person('b', { shirt: '#e9e6dc', sleeve: '#5a3524', trim: '#e9e6dc', shorts: '#1f2b45', socks: '#ece8de', shoes: '#c22f24', gloves: '#c22f24', seed: 12 }); abi.g.scale.setScalar(1.08); abi.g.visible = false; scene.add(abi.g);
   for (const [l, k] of NEIGH) { const p = new H.Person(l, k); (folk.length === 1 ? scene : W.end).add(p.g); folk.push(p); }
@@ -218,6 +218,8 @@ function shop() {
 }
 const pool = { car: {}, cart: [], man: [] };
 function setLevel() {
+  // Çözünürlük yalnız sahne değişirken ayarlanır: nişan alırken yapılırsa ekran takılır
+  if (due) { due = false; tune(); }
   for (const t of things) if (t.h) t.g.traverse((o) => { if (o.geometry && o.geometry !== W.torus) o.geometry.dispose(); });
   for (const t of things) scene.remove(t.g, ...(t.man ? [t.man.g] : [])); for (const q of simits) scene.remove(q); things = []; simits = []; let nc = 0; const used = {};
   W.place(L.mek || 'sokak'); gl.toneMappingExposure = W.exp; W.lay(L); aimT = 0; W.warm.intensity = 0; anger = null; $('talk').textContent = ''; for (const p of folk) p.g.visible = false; keepV = keepL = keepX = keepR = 0;
@@ -269,13 +271,14 @@ function finish() {
 /* ---------- Ağır çekim tekrar: aynı atış, kaydedilen parmak hareketiyle yeniden oynatılır ---------- */
 let rec = { clock: 0, in: [], nice: false }, rep = null, aimT = 0;
 function replay() {
-  rec.nice = false; rep = { S0: S, i: 0, hold: 0, side: S.end.x > 0 ? -1 : 1, z: L.D - (rec.high ? 7 : 6), v: .8 };
+  rec.nice = false; const dik = innerWidth < innerHeight * .8; rep = { S0: S, i: 0, hold: 0, dik, side: S.end.x > 0 ? -1 : 1, z: L.D - (dik ? 9.5 : rec.high ? 7 : 6), v: .8 };
   // Kamera kapıya bakar; önünü kapatan çamaşırın önüne geçer, kapıya yakın arabanın karşı kaldırımında durur
-  for (const h of L.sheets) rep.z = Math.max(rep.z, h.z + .9); for (const b of L.boxes) if (b.kind === 'car' && b.z > L.D - 8.6) rep.side = -Math.sign(b.x); else if (b.kind === 'cart') { const c = SIM.cartAt(b, S.clock); if (c.z > rep.z - 1.5) { rep.side = c.x > 0 ? -1 : 1; rep.z = L.D - 5.2; } }
-  S = SIM.shot(L, rec.clock, cur(), rec.pre); const from = Math.max(0, rec.in.length - Math.round(.95 / SIM.STEP)); while (rep.i < from) SIM.step(S, ...rec.in[rep.i++]);
+  for (const h of L.sheets) rep.z = Math.max(rep.z, h.z + .9); for (const b of L.boxes) if (b.kind === 'car' && b.z > L.D - 12) rep.side = -Math.sign(b.x); else if (b.kind === 'cart') { const c = SIM.cartAt(b, S.clock); if (c.z > rep.z - 1.5) { rep.side = c.x > 0 ? -1 : 1; rep.z = L.D - 5.2; } }
+  S = SIM.shot(L, rec.clock, cur(), rec.pre); const from = Math.max(0, rec.in.length - Math.round(.95 / SIM.STEP)); if (dik && L.kids?.length) rep.z = Math.max(rep.z, L.kids[0].z + 1.4); while (rep.i < from || dik && rep.i < rec.in.length && S.z < rep.z + 1.2 && !S.done) SIM.step(S, ...rec.in[rep.i++]);
   sent = []; S.ev.length = 0; keepV = keepL = keepR = 0; keepX = S.k.x; stepD = 0; trail = []; bits = []; acc = 0; aimT = 0; say('', ''); mode = 'replay'; $('bar').hidden = $('hud').hidden = true; $('tekrar').hidden = false; tone(700, .25, .08, 'sine', 180); replayCam(); cam.copy(ce); look.copy(cl);
 }
-function replayCam() { const e = rep.S0.end, k = .6 * sm(rep.z + .3, rep.z + 2.2, S.z); ce.set(X(rep.side * (rec.high ? 2.5 : 2)), rec.high ? 3.1 : .8, rep.z); cl.set(X(e.x * .7 * (1 - k) + S.x * k), (e.y * .5 + .6) * (1 - k) + S.y * k, L.D * (1 - k) + S.z * k); }
+// Dik ekranda kamera kapının tam karşısına yakın durur: kapı bütün görünür, top yanından geçip kareye girer
+function replayCam() { const e = rep.S0.end; if (rep.dik) { ce.set(X(rep.side * .95), rec.high ? 2.3 : 1.25, rep.z); cl.set(X(e.x * .3), 1.35 + e.y * .1, L.D); return; } const k = .6 * sm(rep.z + .3, rep.z + 2.2, S.z); ce.set(X(rep.side * (rec.high ? 2.5 : 2)), rec.high ? 3.1 : .8, rep.z); cl.set(X(e.x * .7 * (1 - k) + S.x * k), (e.y * .5 + .6) * (1 - k) + S.y * k, L.D * (1 - k) + S.z * k); }
 function endReplay() { S = rep.S0; rep = null; trail = []; mode = 'result'; resT = SEV + .01; $('tekrar').hidden = true; $('hud').hidden = false; }
 function advance() {
   hushUp();
@@ -565,9 +568,10 @@ function people(dt) {
     else if (t.g.tail) { const on = S.hit === 'car' && fly && Math.sin(time * 22) > 0; t.g.tail.forEach((m) => { m.emissiveIntensity = on ? 9 : .9; }); }
   }
 }
+// İz, topun son .2 saniyesidir: uzunluğu kare hızına bağlı değildir, kameraya yaklaşınca da kalınlaşmaz
 function fx(dt) {
   const n = 26, a = ribbon.geometry.attributes.position, c = ribbon.geometry.attributes.color;
-  for (let i = 0; i < n; i++) { const p = trail[Math.max(0, trail.length - n + i)]; if (!p) { a.setXYZ(i * 2, 0, -9, 0); a.setXYZ(i * 2 + 1, 0, -9, 0); continue; } const o = trail[Math.max(0, trail.length - n + i - 1)], f = (i / n) ** 2, w = R * .5 * f; ax.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]).cross(ps.set(p[0] - camera.position.x, p[1] - camera.position.y, p[2] - camera.position.z)).normalize().multiplyScalar(w); a.setXYZ(i * 2, p[0] + ax.x, p[1] + ax.y, p[2] + ax.z); a.setXYZ(i * 2 + 1, p[0] - ax.x, p[1] - ax.y, p[2] - ax.z); const g = p[3] ? [.9, .42, .12] : [.16, .18, .22], e = i > n - 3 ? 0 : f * .7; for (const j of [0, 1]) c.setXYZ(i * 2 + j, g[0] * e, g[1] * e, g[2] * e); }
+  for (let i = 0; i < n; i++) { const p = trail[Math.max(0, trail.length - n + i)]; if (!p) { a.setXYZ(i * 2, 0, -9, 0); a.setXYZ(i * 2 + 1, 0, -9, 0); continue; } const o = trail[Math.max(0, trail.length - n + i - 1)], f = (i / n) ** 2 * Math.max(0, 1 - (S.t - p[4]) / .2), w = Math.min(R * .5, camera.position.distanceTo(ps.set(p[0], p[1], p[2])) * .009) * f; ax.set(p[0] - o[0], p[1] - o[1], p[2] - o[2]).cross(ps.set(p[0] - camera.position.x, p[1] - camera.position.y, p[2] - camera.position.z)).normalize().multiplyScalar(w); a.setXYZ(i * 2, p[0] + ax.x, p[1] + ax.y, p[2] + ax.z); a.setXYZ(i * 2 + 1, p[0] - ax.x, p[1] - ax.y, p[2] - ax.z); const g = p[3] ? [.9, .42, .12] : [.16, .18, .22], e = i > n - 3 ? 0 : f * .7; for (const j of [0, 1]) c.setXYZ(i * 2 + j, g[0] * e, g[1] * e, g[2] * e); }
   a.needsUpdate = c.needsUpdate = true;
   bits = bits.filter((b) => { b.t -= dt; b.vy -= 9 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < .02) { b.y = .02; b.vx *= .6; b.vz *= .6; b.vy *= -.25; } else b.r += dt * 9; return b.t > 0; });
   const pa = sparks.geometry.attributes.position, pc = sparks.geometry.attributes.color; let i = 0, j = 0;
@@ -629,7 +633,7 @@ let hitch = 0;
 let work = 0;
 let wide = 0, last = 0, slow = 1, fw = 0, fh = 0, fr = 0, sum = 0, cnt = 0, refl = 1;
 const bias = new THREE.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
-function roll(px, py, pz) { ax.set(X(S.x - px), S.y - py, S.z - pz); const d = ax.length(); if (d < 1e-5) return; { ax.set(ax.z * (1 - Math.min(.8, Math.abs(S.wx))), -S.wx * d * 2.2, -ax.x).normalize(); ballSpin.premultiply(q.setFromAxisAngle(ax, d * (2.4 + Math.abs(S.wx) * 2))); } trail.push([X(S.x), S.y, S.z, (Math.abs(S.wx) > .22 || combo > 2) && !S.hit]); if (combo > 2 && !S.hit && mode === 'fly' && !calm && fr % 2) spray(X(S.x), S.y, S.z, 1, .8, [1.6, .55, .12]); if (trail.length > 26) trail.shift(); }
+function roll(px, py, pz) { ax.set(X(S.x - px), S.y - py, S.z - pz); const d = ax.length(); if (d < 1e-5) return; { ax.set(ax.z * (1 - Math.min(.8, Math.abs(S.wx))), -S.wx * d * 2.2, -ax.x).normalize(); ballSpin.premultiply(q.setFromAxisAngle(ax, d * (2.4 + Math.abs(S.wx) * 2))); } trail.push([X(S.x), S.y, S.z, (Math.abs(S.wx) > .22 || combo > 2) && !S.hit, S.t]); if (combo > 2 && !S.hit && mode === 'fly' && !calm && fr % 2) spray(X(S.x), S.y, S.z, 1, .8, [1.6, .55, .12]); if (trail.length > 26) trail.shift(); }
 // Top yere değer, içine girmez
 function settle() {
   const b = ball.position; if (S.done !== 'gol' && S.hit !== 'cam') b.z = Math.min(b.z, Math.max(S.z, L.D - R)); b.y = Math.max(b.y, R + .004);
@@ -641,7 +645,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (paused && innerWidth === fw && innerHeight === fh) { last = now; return; } if (openId) { last = now; return; } if (lock && now - last < 28) return; const began = performance.now(); const raw = Math.max(0, (now - last) / 1000 || 0); last = now; const dt = paused ? 0 : flow(raw); time += dt; const slomo = anger && anger.t < .45 ? .35 : 1;
   if (raw < .2 && time > 3) { sum += raw; pace(raw); if (++cnt === 45) { meter?.(sum / cnt); sum = cnt = 0; } }
   let ix = input.x, iy = input.y; const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0); if (kx || ky) { ix = kx; iy = ky; }
-  if (due && mode !== 'fly' && mode !== 'run' && mode !== 'replay' && !pen) { due = false; tune(); }
+  if (due && (mode === 'menu' || mode === 'over')) { due = false; tune(); }
   if (mod === 'sure' && playing()) { const s0 = Math.ceil(kalan); kalan = Math.max(0, kalan - dt); const s = Math.ceil(kalan); if (s !== s0) { $('balls').textContent = saat(); $('balls').classList.toggle('az', s <= 10); if (s <= 10 && s) tone(1100, .06, .1, 'triangle'); } if (!kalan && mode === 'aim' && !pen) { tone(2350, .5, .14, 'triangle', 2200); bitti(); } }
   if (L.wet || L.wind) ambient();
   if (mode === 'aim' && !busy()) {
@@ -674,7 +678,7 @@ function frame(now) {
 
   const w = innerWidth, h = innerHeight; if (fw !== w || fh !== h) { fw = w; fh = h; gl.setPixelRatio(ratio); gl.setSize(w, h, false); comp.size(Math.floor(w * ratio), Math.floor(h * ratio)); const k = Math.min(1, (low ? 440 : 640) / Math.max(w, h)); W.ref.setSize(Math.round(w * k), Math.round(h * k)); }
   const tall = w / h < .8; camera.aspect = w / h; camera.fov = mode === 'replay' ? (tall ? 60 : 44) : cheer ? (tall ? 58 : 40) : (wide = mode === 'aim' ? 0 : mode === 'run' ? wide : Math.min(1, wide + dt * 1.6), mixn(tall ? 52 : 42, tall ? 66 : 50, mode === 'menu' || mode === 'over' ? 1 : sm(0, 1, wide)) + Math.abs(yonS) * 30 - kisik * (tall ? 12 : 8)); camera.updateProjectionMatrix();
-  if (menu) { const a = calm ? 0 : Math.sin(time * .22), x = X(L.x0); ce.set(x + a * .5, .42, -2.3); cl.set(x + a * .12, tall ? -1.7 : -1.75, 8); } else if (cheer && gag) { const g = gag, x = gagX(); ce.set(x - .5 + resT * .1, g.y + .18, g.z + g.far * (tall ? 1.25 : 1)); cl.set(x, g.y - (tall ? .05 : 0), g.z); if (g.cut) { g.cut = false; cam.copy(ce); look.copy(cl); } } else if (cheer) { const far = act && act[3] || 0; ce.set(X(L.x0) - .7 + resT * .12, 1.15, cheerZ + 3.5 + far); cl.set(X(L.x0), tall ? .95 : 1.0, cheerZ); } else if (mode === 'replay') replayCam(); else if (anger) { const g = W.panes[S.win]; ce.set(X(g.x * (tall ? 0 : .3)), 2.3, L.D - (tall ? 12.6 : 8.8)); cl.set(X(g.x * (tall ? 0 : .1)), tall ? 2.6 : 2.9, L.D); } else { const z = Math.min(S.z, L.D - 3.4); ce.set(X(clamp(S.x * .84 + (mode === 'aim' || mode === 'run' ? -.3 + Math.max(0, L.x0) * .35 : 0), -3.7, 3.7)), (mode === 'aim' || mode === 'run' ? 2.55 : 2.1) + S.y * .4, z - (mode === 'aim' || mode === 'run' ? 6 : 5)); cl.set(X(S.x * .74), (mode === 'aim' || mode === 'run' ? .3 : .75) + S.y * .42, z + 8);
+  if (menu) { const a = calm ? 0 : Math.sin(time * .22), x = X(L.x0); ce.set(x + a * .5, .42, -2.3); cl.set(x + a * .12, tall ? -1.7 : -1.75, 8); } else if (cheer && gag) { const g = gag, x = gagX(); ce.set(x - .5 + resT * .1, g.y + .18, g.z + g.far * (tall ? 1.25 : 1)); cl.set(x, g.y - (tall ? .05 : 0), g.z); if (g.cut) { g.cut = false; cam.copy(ce); look.copy(cl); } } else if (cheer) { const far = act && act[3] || 0; ce.set(X(L.x0) - .7 + resT * .12, 1.15, cheerZ + 3.5 + far); cl.set(X(L.x0), tall ? .95 : 1.0, cheerZ); } else if (mode === 'replay') replayCam(); else if (anger) { const g = W.panes[S.win]; ce.set(X(g.x * (tall ? 0 : .3)), 2.3, L.D - (tall ? 12.6 : 8.8)); cl.set(X(g.x * (tall ? 0 : .1)), tall ? 2.6 : 2.9, L.D); } else { const z = Math.min(S.z, L.D - 3.4); ce.set(X(clamp(S.x * .84 + (mode === 'aim' || mode === 'run' ? -.3 + Math.max(0, L.x0) * .35 : 0), -3.7, 3.7)), (mode === 'aim' || mode === 'run' ? 2.55 : 2.1) + S.y * .4, z - (mode === 'aim' || mode === 'run' ? 6 : 5)); cl.set(X(S.x * (mode === 'aim' || mode === 'run' ? .86 : .74)), (mode === 'aim' || mode === 'run' ? .3 : .75) + S.y * .42, z + 8);
     // Seçilen açı: kamera topun çevresinde döner, bakış top ile kapının ortasında kalır
     if ((mode === 'aim' || mode === 'run') && yonS) { const bx = X(L.x0), sn = Math.sin(yonS), cs = Math.cos(yonS), ox = ce.x - bx, oz = ce.z; ce.x = clamp(bx + ox * cs + oz * sn, -4.05, 4.05); ce.z = oz * cs - ox * sn; const ab = Math.atan2(bx - ce.x, -ce.z), ag = Math.atan2(-ce.x, L.D - ce.z), k = Math.min(1, Math.abs(yonS) / .12), a = mixn(Math.atan2(cl.x - ce.x, cl.z - ce.z), (ab + ag + (yonS > 0 ? .07 : .03)) / 2, k), r = cl.z - ce.z; cl.x = ce.x + Math.sin(a) * r; cl.z = ce.z + Math.cos(a) * r; } }
   const f = 1 - Math.exp(-dt * (anger ? 3.2 : mode === 'fly' ? 11 : don ? 16 : 5)); if (mode === 'replay') { cam.copy(ce); look.lerp(cl, 1 - Math.exp(-dt * 16)); } else { cam.lerp(ce, f); look.lerp(cl, f); } if (mode === 'fly' && !anger) cam.z = Math.max(cam.z, ce.z - 1.6);

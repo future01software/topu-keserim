@@ -53,7 +53,7 @@ export function asphalt() {
 export function plaster() {
   const big = fbm(S, 4, 5, 21), fine = noise(S, 200, 22), chip = fbm(S, 6, 5, 25), run = noise(S, 48, 26);
   return surface(S, 3.4, 1.1, (i, x, y) => {
-    const streak = run[((y >> 5) * S) + x] * .10, c = step(.70, .74, chip[i]) * .5, v = 1 - big[i] * .2 - streak * .5 - fine[i] * .04;
+    const streak = run[((y >> 5) * S) + x] * .10, c = step(.68, .80, chip[i]) * .16, v = 1 - big[i] * .2 - streak * .5 - fine[i] * .04;
     return [mix(255 * v, 142, c), mix(252 * v, 132, c), mix(246 * v, 122, c), big[i] * .55 + fine[i] * .22 - c * .5, .86];
   });
 }
@@ -74,7 +74,7 @@ export function pavers() {
 export function metal() { // Boyalı, yer yer paslı sac
   const big = fbm(S, 4, 5, 51), fine = noise(S, 190, 52), run = noise(S, 60, 53);
   return surface(S, 2.6, 1.2, (i, x, y) => {
-    const rust = step(.60, .72, big[i] + run[(y >> 6) * S + x] * .1), v = 1 - big[i] * .22 - fine[i] * .05;
+    const rust = step(.66, .82, big[i] + run[(y >> 6) * S + x] * .1) * .45, v = 1 - big[i] * .22 - fine[i] * .05;
     return [mix(255 * v, 122, rust), mix(255 * v, 74, rust), mix(255 * v, 46, rust), big[i] * .4 + rust * .25 * fine[i], mix(.42, .92, rust)];
   });
 }

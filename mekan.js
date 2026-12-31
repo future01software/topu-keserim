@@ -12,7 +12,7 @@ const FONT = '"Saira Condensed","Arial Narrow",sans-serif';
 export const PLACES = { sokak: 'Bizim sokak', okul: 'Okul bahçesi', yagmur: 'Yağmurlu sokak', hali: 'Halı saha' };
 // lamp: sokak lambası [renk, güç, yükseklik], flood: kapı ışığı, key: ay ya da güneş
 const MOOD = {
-  sokak: { sky: 0, fog: ['#c98f78', .0085], hemi: ['#b9c4e4', '#8a6a55', 2.3], key: ['#ffc08c', 4.2], lamp: ['#ffb163', 70, 5.6], flood: ['#ffe2b8', 45], glass: .7, env: 1.15, exp: 1.2 },
+  sokak: { sky: 0, fog: ['#c98f78', .0085], hemi: ['#b9c4e4', '#8a6a55', 2.3], key: ['#ffc08c', 4.2], lamp: ['#ffb163', 70, 5.6], flood: ['#ffe2b8', 45], glass: .7, env: 1.15, exp: 1.2, zemin: [1.02, .95, .92] },
   okul: { sky: 1, fog: ['#d9b896', .0075], hemi: ['#bcd0ee', '#8a7358', 1.25], key: ['#ffd9a0', 3.1], lamp: ['#ffb163', 0, 5.6], flood: ['#ffe2b8', 14], glass: .22, env: .62, exp: .92 },
   yagmur: { sky: 2, fog: ['#161a26', .021], hemi: ['#7f92c4', '#2a2c3a', 1.1], key: ['#8fa4d8', .55], lamp: ['#ffc48c', 150, 5.6], flood: ['#ffe2b8', 95], glass: 1.1, env: 1.0, exp: 1.5 },
   hali: { sky: 3, fog: ['#10151d', .009], hemi: ['#a9bcd8', '#2c4a30', 1.0], key: ['#dfe9ff', 1.3], lamp: ['#e9f1ff', 330, 8.6], flood: ['#eef4ff', 90], glass: 1.0, env: .8, exp: 1.2 },
@@ -121,7 +121,7 @@ export function venues(scene, S, SIM, low) {
     for (const q of shut) q.visible = k === 'sokak'; wood.visible = k === 'yagmur'; for (const q of ['okul', 'hali']) S.nets[q].visible = q === k; for (const q of Object.values(S.face)) q.visible = k !== 'hali'; S.face.kasa.visible = !open; for (const q of S.panes) q.q.visible = k !== 'hali'; S.netted = open;
     S.sky.mood.value = o.sky; scene.fog.color.set(o.fog[0]); scene.fog.density = o.fog[1]; S.hemi.color.set(o.hemi[0]); S.hemi.groundColor.set(o.hemi[1]); S.hemi.intensity = o.hemi[2]; S.key.color.set(o.key[0]); S.key.intensity = o.key[1]; M.glass.emissiveIntensity = o.glass;
     S.lamps.forEach((g, i) => { const l = g.children[0], f = i === 3; l.color.set((f ? o.flood : o.lamp)[0]); l.intensity = (f ? o.flood : o.lamp)[1]; if (!f) { g.position.y = o.lamp[2]; for (const q of deco[i]) q.visible = !open; } });
-    if (S.envs) { scene.environment = S.envs[o.sky]; scene.environmentIntensity = o.env; } S.exp = o.exp;
+    if (S.envs) { scene.environment = S.envs[o.sky]; scene.environmentIntensity = o.env; } S.exp = o.exp; S.asfalt.color.setRGB(...(o.zemin || [.552, .565, .604]));
   };
   // Her kare: yağmur, bayrak ve rüzgârın sürükledikleri
   S.weather = (time, eye, wind, len) => {
