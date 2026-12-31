@@ -248,7 +248,7 @@ function start() { setPause(false); calm0(); for (const i of PANELS) { $(i).hidd
 /* ---------- Elden ele maç: beşer atış, eşitlikte uzar ---------- */
 function versus() { odaBit(); mod = ''; duo = { k: 0, s: [0, 0], g: [0, 0] }; begun = true; wake(); seed = Math.floor(Math.random() * 1e6); score = goals = 0; combo = 1; lives = 3; start(); turnTo(); }
 function turnTo() {
-  const p = duo.k % 2, r = duo.k >> 1, [a, b] = opt.ad; next([1, 3, 5, 6, 8][r] ?? 8 + r); if (duo.oda) { duo.gel = duo.ucus = null; duo.bas = Date.now(); O.hazir(duo.k); kaleGiy(); $('ogut').textContent = ''; if (izle()) { chat = []; say('Kaleye geç!', `${duo.ad[p]} vuracak. Topun geleceği yere dokun, uç`); } else if (!L.sur) say('Sıra sende', `${duo.ad[1 - p]} kalede`); return turYaz(); } say('', ''); $('passT').textContent = duo.k ? `Telefonu ver: ${opt.ad[p]}` : `Önce ${opt.ad[0]}`;
+  const p = duo.k % 2, r = duo.k >> 1, [a, b] = opt.ad; next([1, 3, 5, 6, 8][r] ?? 8 + r); if (duo.oda) { duo.gel = duo.ucus = null; duo.bas = Date.now(); O.hazir(duo.k); kaleGiy(); $('ogut').textContent = ''; if (izle()) { chat = []; say('Kaleye geç!', `${duo.ad[p]} vuracak. Vurunca parmağını sağa sola savur`); } else if (!L.sur) say('Sıra sende', `${duo.ad[1 - p]} kalede`); return turYaz(); } say('', ''); $('passT').textContent = duo.k ? `Telefonu ver: ${opt.ad[p]}` : `Önce ${opt.ad[0]}`;
   $('passS').textContent = `${a} ${duo.s[0]}, ${b} ${duo.s[1]}`; $('passI').textContent = r >= 5 ? 'Eşitlik! Fark açılana kadar birer atış daha.' : `${r + 1}. atış. ` + (p ? 'Aynı yerden, aynı engellerle vuracaksın.' : { sokak: 'Yer: bizim sokak.', okul: 'Yer: okul bahçesi.', yagmur: 'Yer: yağmurlu sokak.', hali: 'Yer: halı saha.' }[L.mek]); $('hud').hidden = true; $('pass').hidden = false; $('ready').focus({ preventScroll: true });
 }
 function ready() { $('pass').hidden = true; $('hud').hidden = false; clock = 3 + (duo.k >> 1); aimAge = 0; begun = false; document.activeElement?.blur(); const s = { altin: ['Altın vuruş!', 'Bu topun puanı üç katı'], abi: ['Abi kalede!', 'Geçersen 150 puan fazladan'], poyraz: ['Poyraz!', from] }[L.sur]; if (s) say(...s); else say('', from); }
@@ -260,9 +260,24 @@ function kaleGiy() { const p = duo?.oda ? 1 - duo.k % 2 : -1, key = p < 0 ? '' :
 const kalede = () => izle() && (['aim', 'run', 'fly'].includes(mode) || mode === 'result' && !cheer && !anger);
 // Kaleci ekrana dokununca kapı düzleminde o noktaya uçar
 function uc(x, y) {
-  if (!izle() || duo.ucus || mode !== 'run' && mode !== 'fly' || S.hit && mode === 'fly') return; nd.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(nd, camera); const o = ray.ray.origin, d = ray.ray.direction; if (d.z > -.05) return; const k = (L.D - .7 - o.z) / d.z;
+  if (!ucabilir()) return; nd.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2); ray.setFromCamera(nd, camera); const o = ray.ray.origin, d = ray.ray.direction; if (d.z > -.05) return; const k = (L.D - .7 - o.z) / d.z;
+  ucur(X(o.x + d.x * k), o.y + d.y * k);
+}
+const ucabilir = () => izle() && !duo.ucus && mode === 'fly' && !S.hit && !S.done;
+function ucur(x, y) {
   // Yarım adım pay: uçuş iki telefonda da aynı hesap adımında başlar
-  duo.ucus = { t: mode === 'fly' ? S.t + SIM.STEP / 2 : 0, x: clamp(X(o.x + d.x * k), -2.6, 2.6), y: clamp(o.y + d.y * k, .3, 2.2) }; if (mode === 'fly') S.dal = duo.ucus; O.dal(duo.k, duo.ucus);
+  duo.ucus = { t: S.t + SIM.STEP / 2, x: clamp(x, -2.6, 2.6), y: clamp(y, .3, 2.2) }; S.dal = duo.ucus; O.dal(duo.k, duo.ucus);
+}
+// Kalecinin parmağı. Savurunca o yöne, savurmadan dokununca dokunulan yere uçar.
+// Yalnız son 150 ms'lik hareket sayılır: vuruşu beklerken ekranda duran ya da gezinen parmak uçuşu bozmaz
+let kp = null; const SAVUR = 12, KISA = 150;
+function kpBak(now, son) {
+  if (!kp) return; if (!ucabilir()) { if (son) kp = null; return; }
+  const p = kp.p, e = p[p.length - 1]; let a = e; for (let i = p.length - 1; i >= 0 && now - p[i].t < KISA; i--) a = p[i];
+  const dx = e.x - a.x, dy = a.y - e.y, m = Math.hypot(dx, dy);
+  // Yön belli olunca kısa bir süre daha beklenir ki savurmanın boyu da okunsun
+  if (m >= SAVUR) { kp.bas ??= now; if (!son && now - kp.bas < 45 && m < innerWidth * .2) return; const g = Math.min(1, .55 + m / (innerWidth * .4)), yk = dy / m; ucur(S.k.x + X(dx / m) * L.reach * g, 1.1 + yk * (yk > 0 ? 1.1 : .8)); kp = null; }
+  else if (kp.yeni && (son || now - kp.t0 > 160 && Math.hypot(e.x - p[0].x, e.y - p[0].y) < 4 && Math.abs(e.x - toScreen(S.k.x, 1, L.D - .7)[0]) > innerWidth * .15)) { uc(e.x, e.y); kp = null; } else if (son) kp = null;
 }
 // Uçuş haberi top yoldayken gelir. O an geçilmişse atış baştan hesaplanır; topun yolu değişmez
 function ucusGeldi() {
@@ -271,7 +286,7 @@ function ucusGeldi() {
 }
 // Vuranın topu, kalecinin ne yaptığı bilinmeden kapıya varmaz
 // Kaleci geç kaldıysa bunu hemen bildirir ki vuranın topu havada asılı kalmasın
-function gecKaldi() { if (izle() && mode === 'fly' && !duo.ucus && !S.hit && !S.done && L.D - S.z < 3.6) { duo.ucus = { t: 9, x: 0, y: 1 }; O.dal(duo.k, duo.ucus); } }
+function gecKaldi() { kpBak(performance.now()); if (izle() && mode === 'fly' && !duo.ucus && !S.hit && !S.done && L.D - S.z < 3.6) { duo.ucus = { t: 9, x: 0, y: 1 }; O.dal(duo.k, duo.ucus); } }
 const bekler = () => gecKaldi() || !!duo?.oda && !izle() && !duo.ucus && !S.hit && L.D - S.z < 2.2 && O.oda.atis.length <= duo.k;
 const sonucAl = () => { if (!duo?.oda || izle()) return true; const m = O.oda.atis[duo.k]; if (!m) return false; const g = ac1(m), p = duo.k % 2; duo.s[p] = g.s; duo.s[1 - p] = g.ks; duo.g[p] = g.g; return true; };
 const sayi = (v, a, b, y = 0) => Number.isFinite(v) ? clamp(v, a, b) : y;
@@ -519,8 +534,8 @@ function neighbours(dt) {
 
 /* ---------- Girdi ---------- */
 const knob = () => { $('stick').firstElementChild.style.transform = `translate(${input.x * 42}px,${-input.y * 42}px)`; };
-cv.addEventListener('pointerdown', (e) => { if (ptr !== null) return; wake(); if (mode === 'menu' && !$('menu').hidden && !$('menu').inert && !$('play').hidden) { begin(rakip ? 'link' : ''); return; } if (mode === 'replay') { if (rep.t > .3) endReplay(); return; } if (mode === 'result') { if (resT <= .35) return; if (duo) { wait = 0; return; } advance(); } if (mode === 'aim' && !izle()) { ptr = e.pointerId; cv.setPointerCapture(ptr); pen = { p: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], told: nearBall(e.clientX, e.clientY) }; return; } if (izle()) return uc(e.clientX, e.clientY); if (mode === 'fly' && !duo?.oda) { ptr = e.pointerId; cv.setPointerCapture(ptr); input = { x: 0, y: 0, ox: e.clientX, oy: e.clientY }; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; knob(); } });
-cv.addEventListener('pointermove', (e) => { if (e.pointerId !== ptr) return; if (don) { yon = yonSinir(don.yon + (e.clientX - don.x) / Math.min(innerWidth, 700)); return; }
+cv.addEventListener('pointerdown', (e) => { if (izle() && ['aim', 'run', 'fly'].includes(mode)) { wake(); const t = performance.now(); kp = { id: e.pointerId, t0: t, yeni: ucabilir(), p: [{ x: e.clientX, y: e.clientY, t }] }; try { cv.setPointerCapture(e.pointerId); } catch { /* parmak kalkmış */ } return; } if (ptr !== null) return; wake(); if (mode === 'menu' && !$('menu').hidden && !$('menu').inert && !$('play').hidden) { begin(rakip ? 'link' : ''); return; } if (mode === 'replay') { if (rep.t > .3) endReplay(); return; } if (mode === 'result') { if (resT <= .35) return; if (duo) { wait = 0; return; } advance(); } if (mode === 'aim' && !izle()) { ptr = e.pointerId; cv.setPointerCapture(ptr); pen = { p: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], told: nearBall(e.clientX, e.clientY) }; return; } if (mode === 'fly' && !duo?.oda) { ptr = e.pointerId; cv.setPointerCapture(ptr); input = { x: 0, y: 0, ox: e.clientX, oy: e.clientY }; const s = $('stick'); s.hidden = false; s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px'; knob(); } });
+cv.addEventListener('pointermove', (e) => { if (kp && e.pointerId === kp.id) { const t = performance.now(); kp.p.push({ x: e.clientX, y: e.clientY, t }); if (kp.p.length > 40) kp.p.shift(); kpBak(t); return; } if (e.pointerId !== ptr) return; if (don) { yon = yonSinir(don.yon + (e.clientX - don.x) / Math.min(innerWidth, 700)); return; }
   if (pen) { penAt(e); if (!pen.told) { const a = pen.p[0], dx = Math.abs(e.clientX - a.x), up = a.y - e.clientY; if (Math.hypot(dx, up) > 12) { pen.told = true; if (dx > 2.2 * up && dx > 6) { pen = null; $('bar').hidden = true; don = { x: e.clientX, yon }; if (donTip > 0) { donTip = 0; try { localStorage.setItem('falso.don', 0); } catch { /* depolama kapalı */ } $('ogut').textContent = ''; } } } } return; } let x = (e.clientX - input.ox) / 62, y = -(e.clientY - input.oy) / 62; const m = Math.hypot(x, y); { const k = m ? clamp((m - .22) / .78, 0, 1) / m : 0; x *= k; y *= k; } input.x = x; input.y = y; knob(); });
 // Vuruş parmakla çizilir: ucu varış noktası, eğrisi falso, hızı sertlik. Çizerken yol ve hız canlı görünür.
 // Topun uzağına basıp yana kaydırınca vuran topun çevresinde döner. yon: açı, radyan; don: döndüren parmak
@@ -529,7 +544,7 @@ const solak = () => L.x0 < -1;
 const DON = .38; let yon = 0, yonS = 0, don = null, donTip = 2; try { donTip = +(localStorage.getItem('falso.don') ?? 2); } catch { /* depolama kapalı */ }
 // Topla kapı birbirinden en çok bu kadar açılır; yandan atışlarda dönüş bir yana daha kısadır
 const yonSinir = (y) => { const ayri = (v) => Math.abs(v - Math.atan2(6 * Math.sin(v) - X(L.x0), L.D + 6 * Math.cos(v))); y = clamp(y, -DON, DON); while (Math.abs(y) > .02 && ayri(y) > .27) y *= .96; return y; };
-let kosu = .3; const YAVAS = .6; // karşılıklı maçta top daha yavaş akar ki kaleci görüp uçabilsin
+let kosu = .3; const YAVAS = .5; // karşılıklı maçta top daha yavaş akar ki kaleci görüp uçabilsin
 const nearBall = (x, y) => { const [bx, by] = toScreen(L.x0, R, 0); return Math.hypot(x - bx, y - by) < .24 * Math.min(innerWidth, innerHeight); };
 const FREE = { gx: 0, gy: 1.2, a: 0, b: 0, lob: 0, hiz: 0, yer: false }; let pre = { ...FREE }, pen = null, keyed = false;
 function padOn(v) { pen = null; keyed = false; $('bar').hidden = v || !!duo?.oda; $('barad').textContent = v ? 'Hız' : 'Falso'; $('fill').v = null; }
@@ -561,7 +576,7 @@ function read(now) {
 }
 const BALLS_F = () => SIM.BALLS[cur()].falso, power = (h) => h > .55 ? 'Abanma' : h > .1 ? 'Sert' : h > -.5 ? 'Plase' : 'Yavaş';
 const penAt = (e) => { for (const c of (e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e])) { const l = pen.p[pen.p.length - 1]; if (Math.hypot(c.clientX - l.x, c.clientY - l.y) > 2) pen.p.push({ x: c.clientX, y: c.clientY, t: c.timeStamp || e.timeStamp }); } };
-const drop = (e) => { if (e.pointerId !== ptr) return; ptr = null; if (don) { don = null; return; } if (pen) { if (mode === 'aim' && e.type === 'pointerup') { penAt(e); const v = read(e.timeStamp); if (v) { pre = v; pen = null; const s = SIM.shot(L, clock, cur(), pre); if (kick() === false) return; say('', `${power(v.hiz)}, ${Math.round(s.vz * 3.6)} km/s`); return; } } const p = pen.p, uz = p.some((q) => Math.hypot(q.x - p[0].x, q.y - p[0].y) > 14); pen = null; $('bar').hidden = true; if (mode === 'aim' && uz) say('', 'Topa bas, köşeye doğru savur, bırak'); return; } input.x = input.y = 0; $('stick').hidden = true; };
+const drop = (e) => { if (kp && e.pointerId === kp.id) { if (e.type === 'pointerup') { const t = performance.now(); kp.p.push({ x: e.clientX, y: e.clientY, t }); kpBak(t, true); } kp = null; return; } if (e.pointerId !== ptr) return; ptr = null; if (don) { don = null; return; } if (pen) { if (mode === 'aim' && e.type === 'pointerup') { penAt(e); const v = read(e.timeStamp); if (v) { pre = v; pen = null; const s = SIM.shot(L, clock, cur(), pre); if (kick() === false) return; say('', `${power(v.hiz)}, ${Math.round(s.vz * 3.6)} km/s`); return; } } const p = pen.p, uz = p.some((q) => Math.hypot(q.x - p[0].x, q.y - p[0].y) > 14); pen = null; $('bar').hidden = true; if (mode === 'aim' && uz) say('', 'Topa bas, köşeye doğru savur, bırak'); return; } input.x = input.y = 0; $('stick').hidden = true; };
 cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop); cv.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || busy()) return; if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return; keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space' || e.code === 'Enter') { wake(); if (mode === 'aim') kick(); else if (mode === 'replay') { if (rep.t > .3) endReplay(); } else if (mode === 'result' && resT > .6) wait = 0; } });
 addEventListener('keyup', (e) => { keys[e.code] = false; }); addEventListener('blur', () => { keys = {}; });
