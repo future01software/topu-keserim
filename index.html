@@ -260,8 +260,6 @@ window.SIM=(()=>{
     for(let i=0;i<count;i++){const p={x:(r()-.5)*5,y:.8+r()*1.3,z:(near?9.5:11)+i*5.6};if(p.z<D-3)L.simits.push(p)}
     // Hedef: kapıya tebeşirle çizilmiş daire; her üç atışta bir ipte sallanan lastik
     {const q=rng(seed*613+n*7907+3);L.target=n>2&&n%3===0?{swing:1,x:(q()-.5)*1.8,top:2.72,len:1.35,amp:.42+q()*.16,w:1.7+q()*.7,ph:q()*6.28,r:.5}:{x:(q()-.5)*3.6,y:.65+q()*1.2,r:.5}}
-    // Kaldırımda oturan dayı: vuranın çaprazında, çamaşır ve kasalardan uzakta
-    L.dayi=null;if(mek==='sokak'){const x=(L.x0>0?-1:1)*4.12;for(let c=13.7;c<Math.min(D-3.4,18)&&!L.dayi;c+=.4)if(L.sheets.every(h=>Math.abs(h.z-c)>1)&&FIX.every(f=>f.x*x<0||f.y>1.3||Math.abs(f.z-c)>f.hz+.65))L.dayi={x,z:c}}
     const cs=L.boxes.filter(b=>b.kind==='cart'),r2=rng(seed*31+n*977+turn*7717+5);plan(cs,r2);
     return L;
   }
@@ -316,7 +314,7 @@ window.SIM=(()=>{
     walls:0,hit:null,hitT:0,done:null,k:{x:0,p:0,s:0,ty:1.2,lock:false}}}
   // Topun kendi huyu (yalpalama, sürtünme) yolu kaydırır; boş sokakta deneme atışıyla nişan düzeltilir.
   function shot(L,clock=0,ball='deri',pre={}){
-    const b=BALLS[ball]||DERI,gx=pre.gx??0,gy=pre.gy??1.2,E={...L,wallZ:L.kids.length?L.kids[0].z:0,wind:0,deneme:1,dayi:null,kids:[],boxes:[],sheets:[],simits:[],keeper:0};let ax=gx,ay=gy;
+    const b=BALLS[ball]||DERI,gx=pre.gx??0,gy=pre.gy??1.2,E={...L,wallZ:L.kids.length?L.kids[0].z:0,wind:0,deneme:1,kids:[],boxes:[],sheets:[],simits:[],keeper:0};let ax=gx,ay=gy;
     for(let i=0;i<3;i++){const s=make(E,clock,b,pre,ax,ay);s.k={x:99,p:0,s:0,ty:1,lock:true};while(s.z<L.D-R-1e-6&&s.t<6&&!s.done)step(s,0,0);if(s.walls)break;ax+=clamp(gx-s.x,-.8,.8);if(!pre.yer)ay+=clamp(gy-s.y,-.8,.8)}
     return make({...L,wallZ:E.wallZ},clock,b,pre,ax,ay)}
 
@@ -357,7 +355,6 @@ window.SIM=(()=>{
       if(!s.hit&&(h>1.5||s.vz>v*.6)){s.vz=Math.max(s.vz,v*(s.t-(s.gt??-1)>.12?.72:1));s.vy=Math.max(s.vy,h>1.5?1.5:s.vy);s.vx+=(s.x-k.x)*2.5;if(s.t-(s.gt??-1)>.12)s.ev.push('siyir');s.gt=s.t}
       else{s.vx+=(s.x-k.x)*5;s.vy=Math.max(s.vy,1.8);touch(s,'baraj')}}
     // Klima ve kasa: top yan duvardaki çıkıntılardan seker, oyun sürer
-    if(L.dayi&&bounceBox(s,L.dayi.x,.66,L.dayi.z,.27,.64,.34,.4)){s.cv=0;s.wx*=-.3;s.ev.push('dayi')}
     if(!L.acik&&Math.abs(s.x)>3.7)for(const f of FIX)if(Math.abs(s.z-f.z)<f.hz+R&&bounceBox(s,f.x,f.y,f.z,f.hx,f.hy,f.hz,.65*b.duvar+.1)){s.wx*=-.35;s.cv=0;if(!s.hit)s.walls++;s.ev.push('klima')}
     for(const b of L.boxes){
       if(b.kind==='car'){if(bounceBox(s,b.x,b.h/2,b.z,b.w/2,b.h/2,b.l/2,.45))touch(s,b.look||'car');continue}

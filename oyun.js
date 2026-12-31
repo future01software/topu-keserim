@@ -6,7 +6,7 @@ import * as H from './insan.js';
 import { street, X } from './sokak.js';
 import { scenes } from './sevinc.js';
 import { venues, PLACES } from './mekan.js';
-import { LAF, banter, advice, crew } from './laf.js';
+import { banter, advice, crew } from './laf.js';
 import { TARIF, kayit } from './ses.js';
 import { soz } from './yorum.js';
 
@@ -51,7 +51,7 @@ function ambient() {
 const SND = {
   vur() { const h = pre.hiz; knock(.8 + h * .3, 1 - h * .08); if (h > .3) play('aban', .7 * h); }, sek() { knock(.32, 1.18); }, duvar() { knock(.55, .9); hiss(500, .06, .12); }, direk() { play('direk', .8); knock(.4, 1.1); },
   siyir() { tone(170, .1, .4, 'sine', 80); hiss(900, .08, .25); }, klima() { tone(520, .22, .28, 'square', 380); tone(1330, .3, .14, 'triangle', 1250); hiss(2400, .14, .3); },
-  masa() { tone(310, .12, .5, 'triangle', 190); hiss(900, .07, .3); }, bank() { tone(240, .3, .4, 'square', 170); hiss(1500, .12, .25); }, cop() { tone(150, .35, .6, 'square', 95); hiss(700, .25, .4); }, maket() { tone(260, .16, .4, 'triangle', 170); hiss(1200, .06, .25); }, dayi() { tone(130, .1, .5, 'sine', 80); hiss(600, .06, .25); },
+  masa() { tone(310, .12, .5, 'triangle', 190); hiss(900, .07, .3); }, bank() { tone(240, .3, .4, 'square', 170); hiss(1500, .12, .25); }, cop() { tone(150, .35, .6, 'square', 95); hiss(700, .25, .4); }, maket() { tone(260, .16, .4, 'triangle', 170); hiss(1200, .06, .25); },
   simit() { tone(880, .12, .16, 'triangle'); tone(1320, .2, .16, 'triangle', 1320, .08); },
   baraj() { play('govde', .8); }, camasir() { hiss(700, .4, .4); }, car() { tone(190, .2, .4, 'square', 90); for (let i = 0; i < 5; i++) tone(i % 2 ? 620 : 820, .16, .06, 'square', i % 2 ? 620 : 820, .2 + i * .2); }, cart() { tone(260, .15, .4, 'square', 120); hiss(2600, .2, .2); },
   kaleci() { play('eldiven', .85); }, disari() { knock(.6, .85); }, cam() { for (let i = 0; i < 9; i++) tone(1800 + Math.random() * 2600, .25 + Math.random() * .3, .1, 'triangle', 1500, i * .035); hiss(5000, .4, .5, 0, 'highpass'); },
@@ -134,7 +134,7 @@ function build() {
   // Mahallenin abisi: daha iri, atletli
   abi = new H.Person('b', { shirt: '#e9e6dc', sleeve: '#5a3524', trim: '#e9e6dc', shorts: '#1f2b45', socks: '#ece8de', shoes: '#c22f24', gloves: '#c22f24', seed: 12 }); abi.g.scale.setScalar(1.08); abi.g.visible = false; scene.add(abi.g);
   for (const [l, k] of NEIGH) { const p = new H.Person(l, k); (folk.length === 1 ? scene : W.end).add(p.g); folk.push(p); }
-  gags = scenes({ scene, W, R, kicker, keeper, wall, tone, hiss, shout, spray }); crews = crew(scene, W, gags.mother); dress();
+  gags = scenes({ scene, W, R, kicker, keeper, wall, tone, hiss, shout, spray }); crews = crew(W, gags.mother); dress();
   // İz
   { const n = 26, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); const ix = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix); ribbon = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); ribbon.frustumCulled = false; ribbon.renderOrder = 1; scene.add(ribbon); }
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(360), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(360), 3)); sparks = new THREE.Points(g, new THREE.PointsMaterial({ size: .09, map: W.T.glow, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sparks.frustumCulled = false; scene.add(sparks); }
@@ -226,7 +226,7 @@ function next(n) {
   const S0gol = duo || S.done !== 'kacti'; L = SIM.level(n, seed, duo ? round : onluk() ? 0 : ++turn, mek, sur); if (duo) clock = 3 + round; else if (onluk()) clock = 3 + n; keeper = L.sur === 'abi' ? abi : kal; kal.g.visible = keeper === kal; abi.g.visible = keeper === abi; skin(); dress(); S = SIM.shot(L, clock, cur(), pre); setLevel(); if (S0gol) $('ogut').textContent = ''; aimAge = 0; if (L.simits.length && !$('ogut').textContent && simitTip > 0) { simitTip--; try { localStorage.setItem('falso.simit', simitTip); } catch { /* depolama kapalı */ } $('ogut').textContent = 'Havadaki simit bonus: topu ortasından geçir, gol olursa +50 puan ve bir yıldız.'; } else if (n && donTip > 0 && !$('ogut').textContent) { donTip--; try { localStorage.setItem('falso.don', donTip); } catch { /* depolama kapalı */ } $('ogut').textContent = 'Açını değiştir: topun uzağına bas, parmağını yana kaydır.'; } yon = yonS = 0; don = null; ambient(); padOn(true); trail = []; door = 0; mode = 'aim'; wait = acc = resT = 0; runT = 0; cheer = false; act = null; endGag(); if (held) held.visible = false; kicker.tilt.position.set(0, 0, 0); kicker.tilt.quaternion.identity(); kicker.body.position.set(0, 0, 0); for (const p of wall) { p.tilt.position.set(0, 0, 0); p.tilt.quaternion.identity(); p.body.position.set(0, 0, 0); } cam.set(X(L.x0), 2.3, -6.2); look.set(X(L.x0), 1.1, 6); ballSpin.identity(); hud();
   const yeni = mek !== was || begun; begun = false; from = n === 0 ? 'Topa bas, köşeye doğru savur, bırak' : `${{ sag: 'Sağdan', sol: 'Soldan', yakin: 'Yakından', uzak: 'Uzaktan', orta: 'Ortadan' }[L.yer]}, ${Math.round(L.D)} metre`;
   if (sur) { const [a, b] = { altin: ['Altın vuruş!', 'Bu topun puanı üç katı'], abi: ['Abi kalede!', 'Geçersen 150 puan fazladan'], poyraz: ['Poyraz!', `Topu ${L.wind > 0 ? 'sağa' : 'sola'} atacak. ${L.wind > 0 ? 'Sola' : 'Sağa'} nişan al, sert vur`] }[sur]; from = { altin: 'Altın vuruş', abi: 'Abi kalede', poyraz: `Rüzgâr ${L.wind > 0 ? 'sağa' : 'sola'}` }[sur] + ', ' + Math.round(L.D) + ' metre'; say(a, b); if (sur === 'altin') [880, 1175, 1568].forEach((f, i) => tone(f, .4, .1, 'triangle', f, i * .1)); } else if (yeni && n) say(PLACES[mek], from); else say('', from);
-  chat = banter({ n, sur, mek, yeni, dayi: !!L.dayi, son: !duo && !mod && lives === 1, seri: !duo && combo > 2 }).map((c) => ({ ...c, at: c.at + (sur || yeni && n ? 2.5 : .9) }));
+  chat = banter({ n, sur, mek, yeni, son: !duo && !mod && lives === 1, seri: !duo && combo > 2 }).map((c) => ({ ...c, at: c.at + (sur || yeni && n ? 2.5 : .9) }));
   // Ya mahalleli laf atar ya berber anlatır; ikisi birden okunmaz
   if (!chat.length || Math.random() < .5) { chat = []; sozOnce(n, mek, sur, yeni); }
 }
@@ -310,7 +310,7 @@ function events() {
     if (e === 'cam') { const p = W.panes[S.win]; W.smash(S.win, -(S.x - p.x), S.y - p.y); outrage(S.win); shake = calm ? 0 : .1; }
     if (e === 'hedef') burst(S.x, S.y, L.D - .15, 40, 3, L.target.swing ? [2.2, 1.6, .5] : [1.5, 1.5, 1.4]);
     if (e === 'direk') { burst(S.x, S.y, L.D - .1, 16, 2.6, [1.8, 1.6, 1.2]); if (!calm) shake = .1; } if (e === 'klima') burst(S.x, S.y, S.z, 14, 2.4, [1.6, 1.5, 1.3]); if (e === 'siyir' && !calm) shake = .04;
-    if (e === 'simit') { say('', 'Simitten geçti! Gol olursa +50'); $('ogut').textContent = ''; } if (e === 'simit') burst(S.x, S.y, S.z, 16, 2.2, [2, 1.3, .5]); if (e === 'sek' || e === 'duvar') burst(S.x, S.y, S.z, 6, 1.2, [.22, .2, .18]); if (e === 'dayi') { burst(S.x, S.y, S.z, 8, 1.5, [.3, .26, .2]); chat = [{ who: 'dayi', line: LAF.carpti, at: aimAge, free: 1 }]; } if (MISS[e] && !calm) shake = .07;
+    if (e === 'simit') { say('', 'Simitten geçti! Gol olursa +50'); $('ogut').textContent = ''; } if (e === 'simit') burst(S.x, S.y, S.z, 16, 2.2, [2, 1.3, .5]); if (e === 'sek' || e === 'duvar') burst(S.x, S.y, S.z, 6, 1.2, [.22, .2, .18]); if (MISS[e] && !calm) shake = .07;
   } S.ev.length = 0;
 }
 
@@ -401,11 +401,11 @@ function gossip(dt) {
   if (!busy() || mode === 'fly' || mode === 'result') aimAge += dt; const aim = mode === 'aim', now = {}, lady = aim && chat.some((c) => c.who === 'teyze'); if (aim && aimAge > 2.4 && $('say').firstElementChild?.tagName === 'B') say('', from);
   chat = chat.filter((c) => {
     const t = aimAge - c.at; if (!aim && !c.free) { c.e?.remove(); return false; } if (t < 0) return true; if (t > 2.7) { c.e?.remove(); return false; }
-    if (!c.e) { c.e = document.createElement('p'); c.e.textContent = c.line[1]; $('talk').append(c.e); shout(...c.line, { baraj: 1, kaleci: 2, dayi: 0, teyze: 1 }[c.who]); } now[c.who] = 1; const low = c.who === 'teyze';
-    if (c.who === 'baraj') proj.set(X(L.kids[0].x), 2.0, L.kids[0].z); else if (c.who === 'kaleci') proj.set(X(S.k.x), 2.15, L.D - .7); else if (c.who === 'dayi') proj.set(X(L.dayi.x), 1.55, L.dayi.z); else proj.set(0, W.panes[3].y - .72, L.D - .3);
+    if (!c.e) { c.e = document.createElement('p'); c.e.textContent = c.line[1]; $('talk').append(c.e); shout(...c.line, { baraj: 1, kaleci: 2, teyze: 1 }[c.who]); } now[c.who] = 1; const low = c.who === 'teyze';
+    if (c.who === 'baraj') proj.set(X(L.kids[0].x), 2.0, L.kids[0].z); else if (c.who === 'kaleci') proj.set(X(S.k.x), 2.15, L.D - .7); else proj.set(0, W.panes[3].y - .72, L.D - .3);
     c.e.classList.toggle('alt', low); proj.project(camera); const w = c.e.offsetWidth, x = clamp((proj.x * .5 + .5) * innerWidth - w / 2, 8, innerWidth - w - 8), y = (-proj.y * .5 + .5) * innerHeight + (low ? 8 : -c.e.offsetHeight - 8); c.e.style.transform = `translate(${x}px,${Math.max(8, y)}px)`; c.e.style.visibility = proj.z < 1 && !pen ? '' : 'hidden'; return true;
   });
-  crews.sit(L, time, now.dayi || 0); if (mode !== 'result') crews.lean(L, time, now.teyze || 0, lady); else if (!gag) gags.mother.g.visible = false; if (!lady && gags.mother.leaning) { gags.mother.g.visible = !!gag && gags.mother.g.visible; W.panes[3].open(false); } gags.mother.leaning = lady;
+  if (mode !== 'result') crews.lean(L, time, now.teyze || 0, lady); else if (!gag) gags.mother.g.visible = false; if (!lady && gags.mother.leaning) { gags.mother.g.visible = !!gag && gags.mother.g.visible; W.panes[3].open(false); } gags.mother.leaning = lady;
 }
 const proj = new THREE.Vector3();
 function neighbours(dt) {

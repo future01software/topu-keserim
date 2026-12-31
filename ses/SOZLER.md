@@ -91,15 +91,8 @@ Dosya adı mp3'ün adı olacak (örnek: `kim-kirdi.mp3`). Hepsi `falso/ses/` kla
 
 | Dosya | Söz |
 |---|---|
-| laf-dayi-1.mp3 | Biz bunları terlikle atardık! |
-| laf-dayi-2.mp3 | Köşeye yeğenim, köşeye! |
-| laf-dayi-3.mp3 | Çayım soğudu, vur artık! |
-| laf-dayi-4.mp3 | Bende bu diz olacaktı ki... |
-| cevap-dayi-1.mp3 | Bırakın çocuk vursun! |
-| cevap-dayi-2.mp3 | Lafla gol olmaz yeğenim! |
 | laf-poyraz.mp3 | Poyraz çıktı, topu alır götürür! |
 | laf-seri.mp3 | Bu çocuk milli olur bak! |
-| laf-carpti.mp3 | Kafama atma lan topu! |
 
 ## Teyze (camdan seslenir)
 
