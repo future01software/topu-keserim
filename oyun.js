@@ -490,29 +490,36 @@ $('duoGo').onclick = () => { opt.ad = [0, 1].map((i) => $('ad' + i).value.trim()
 // Açılır bölümler: toplar, kıyafet, yer, elden ele
 let openId = null;
 // Puan sıralaması: ad yazılınca eldeki rekorlar gider, sonra her maçın en iyisi
-let sekme = 'gun', soruS = 0; const say3 = (v) => v.toLocaleString('tr-TR'), enler = () => ({ gun: [bugun(), rekor.gun === bugun() ? rekor.gunP : 0], sure: [0, rekor.sure], tek: [0, best] });
+let sekme = 'tek', soruS = 0; const say3 = (v) => v.toLocaleString('tr-TR'), enler = () => ({ gun: [bugun(), rekor.gun === bugun() ? rekor.gunP : 0], sure: [0, rekor.sure], tek: [0, best] });
 const siraYok = () => /github\.io$|^localhost$|^127\./.test(location.hostname) ? 'Sıralamaya ulaşılamadı. Bağlantını yokla, biraz sonra yine aç.' : 'Sıralama yalnız sitede çalışır: ' + ADRES.replace('https://', '');
 async function tablo() {
-  const no = ++soruS, t = sekme; for (const b of $('sekme').children) b.setAttribute('aria-pressed', b.dataset.tur === t); $('siraN').textContent = 'Yükleniyor'; $('tablo').replaceChildren();
+  const no = ++soruS, t = sekme; for (const b of $('sekme').children) b.setAttribute('aria-pressed', b.dataset.tur === t); $('siraA').textContent = SR.ACIK[t]; $('siraN').textContent = 'Yükleniyor'; $('tablo').replaceChildren();
   try {
     await SR.yolla(enler()).catch(() => {}); const l = await SR.oku(t, bugun()); if (no !== soruS) return;
-    $('siraN').textContent = l.length ? '' : t === 'gun' ? 'Bugün daha kimse oynamadı. Günün maçını oyna, ilk sen yaz.' : 'Liste boş. İlk sen yaz.';
+    $('siraN').textContent = l.length ? '' : t === 'gun' ? 'Bugün daha kimse oynamadı. Ana menüden Günün maçı\'nı oyna, ilk sen yaz.' : 'Liste boş. İlk sen yaz.';
     $('tablo').replaceChildren(...l.map((q, i) => { const e = document.createElement('li'); e.className = (q.ben ? 'ben ' : '') + (q.sira < 4 ? 'ilk ' : '') + (i && q.sira > l[i - 1].sira + 1 ? 'ara' : ''); for (const [k, v] of [['i', q.sira + '.'], ['span', q.ad], ['b', say3(q.puan)]]) { const c = document.createElement(k); c.textContent = v; e.append(c); } return e; }));
   } catch { if (no === soruS) $('siraN').textContent = siraYok(); }
 }
 for (const [k, v] of Object.entries(SR.TUR)) { const b = document.createElement('button'); b.dataset.tur = k; b.textContent = v; b.onclick = () => { sekme = k; tablo(); }; $('sekme').append(b); }
-const nickD = () => { const v = $('nick').value.trim(); $('nickB').disabled = v.length < 2; $('nickB').hidden = v === SR.adim() && !!v; };
-$('nick').oninput = (e) => { const v = SR.temiz(e.target.value); if (v !== e.target.value) e.target.value = v; nickD(); };
-$('adF').onsubmit = (e) => { e.preventDefault(); if ($('nick').value.trim().length < 2) return; SR.adKoy($('nick').value); $('nick').blur(); nickD(); tablo(); siraSon(); };
+const BILGI = $('nickS').textContent, nickD = () => { const v = $('nick').value.trim(); $('nickB').disabled = v.length < 2; $('nickB').hidden = v === SR.adim() && !!v; };
+$('nick').oninput = (e) => { const v = SR.temiz(e.target.value); if (v !== e.target.value) e.target.value = v; nickD(); nickSoz(BILGI); };
+$('adF').onsubmit = (e) => { e.preventDefault(); if ($('nick').value.trim().length < 2) return; nickKoy(); };
+const NICK = { dolu: 'Bu nick alınmış. Başka bir tane dene.', yasak: 'Bu nick olmaz. Küfür ile anne, baba, bacı gibi kelimeler yasak.', kisa: 'Nick en az 2 harf olsun.' }, nickSoz = (t, kotu) => { const e = $('nickS'); e.textContent = t; e.className = kotu ? 'kotu' : ''; };
+async function nickKoy() {
+  $('nickB').disabled = true; let s; try { s = await SR.adKoy($('nick').value); } catch { nickD(); return nickSoz(siraYok(), true); }
+  nickD(); if (s !== 'tamam') { nickSoz(NICK[s] || NICK.kisa, true); return $('nick').focus(); }
+  $('nick').value = SR.adim(); nickD(); nickSoz('Kaydedildi.'); $('nick').blur(); tablo(); siraSon();
+}
 // Maç sonunda kaçıncı olduğunu söyler
 let sonTur = ''; async function siraSon() {
   const e = $('siraS'), t = sonTur; if (!t) return; if (!SR.adim()) { e.textContent = 'Sıralamaya gir'; e.hidden = false; return; }
   try { await SR.yolla(enler()); const q = (await SR.oku(t, bugun())).find((v) => v.ben); if (t !== sonTur || !q) return; e.textContent = `${SR.TUR[t]}: ${say3(q.sira)}. sıradasın`; e.hidden = false; } catch { /* bağlantı yoksa puan sonraki açılışta gider */ }
 }
 setTimeout(() => SR.yolla(enler()).catch(() => {}), 4000);
-const FILL = { sira: () => { $('nick').value = SR.adim(); nickD(); if (mode === 'over' && sonTur) sekme = sonTur; tablo(); }, shop, wear: wardrobe, yer: spots, duo: () => { for (const i of [0, 1]) $('ad' + i).value = opt.ad[i]; } };
-const shut = () => { if (!openId) return; $(openId).hidden = true; openId = null; fw = 0; for (const i of ['menu', 'over']) $(i).inert = false; shopBack?.focus({ preventScroll: true }); };
-for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { shopBack = b; openId = b.dataset.open; const p = $(openId); p.hidden = false; FILL[openId](); p.scrollTop = 0; for (const i of ['menu', 'over']) $(i).inert = true; p.querySelector('[data-shut]').focus({ preventScroll: true }); };
+const FILL = { sira: () => { $('nick').value = SR.adim(); nickD(); nickSoz(BILGI); if (mode === 'over' ? sonTur : mode !== 'menu' && !duo && mod !== 'link') sekme = mode === 'over' ? sonTur : mod || 'tek'; tablo(); }, shop, wear: wardrobe, yer: spots, duo: () => { for (const i of [0, 1]) $('ad' + i).value = opt.ad[i]; } };
+// Oyun içindeki kupadan açılan sıralama oyunu durdurur, kapanınca oyun sürer
+const shut = () => { if (!openId) return; const surer = shopBack === $('kupa'); $(openId).hidden = true; openId = null; fw = 0; for (const i of ['menu', 'over', 'pause']) $(i).inert = false; if (surer) { shopBack.blur(); setPause(false); } else shopBack?.focus({ preventScroll: true }); };
+for (const b of document.querySelectorAll('[data-open]')) b.onclick = () => { if (b.id === 'kupa') setPause(true); shopBack = b; openId = b.dataset.open; const p = $(openId); p.hidden = false; FILL[openId](); p.scrollTop = 0; for (const i of ['menu', 'over', 'pause']) $(i).inert = true; p.querySelector('[data-shut]').focus({ preventScroll: true }); };
 for (const b of document.querySelectorAll('[data-shut]')) b.onclick = shut;
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && openId) shut(); else if ((e.key === 'Escape' || e.code === 'KeyP') && e.target.tagName !== 'INPUT') { if (paused) setPause(false); else setPause(true); } });
  $('mute').onclick = () => { mute = !mute; $('mute').textContent = mute ? 'Ses kapalı' : 'Ses açık'; ambient(); };
