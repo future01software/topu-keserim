@@ -120,3 +120,5 @@ Dosya adı mp3'ün adı olacak (örnek: `kim-kirdi.mp3`). Hepsi `falso/ses/` kla
 | kulube-1.mp3 | Yedekleri mi vuruyon oğlum? |
 | cop-1.mp3 | Konteyneri mi hedefledin lan? |
 | maket-1.mp3 | Mankeni bile geçemedin oğlum! |
+| direk-1.mp3 | Direk de bizden değilmiş lan! |
+| direk-2.mp3 | Bir santim be, bir santim! |

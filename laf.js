@@ -43,6 +43,7 @@ export function advice(s, p) {
     case 'bank': return 'Kulübenin öbür yanından eğri çiz.';
     case 'cart': return 'Tezgâhın geçmesini bekle, sonra vur.';
     case 'cam': return out ? 'Çizgiyi pencerede bitirdin. Parmağını kapının içinde kaldır.' : 'Havada fazla kırdın. Vuruştan sonra parmağını az oynat.';
+    case 'direk': return 'Santim meselesi. Çizgini bir karış içeride bitir.';
     case 'yavas': return 'Top kapıya varmadı. Parmağını daha hızlı savur.';
     default: return out ? (p.gy > 2.5 ? 'Çok yükseğe bitirdin. Parmağını kapının içinde kaldır.' : 'Çizgi direğin dışında bitti. Biraz içeride bırak.') : 'Havada fazla kırdın. Vuruştan sonra parmağını az oynat.';
   }

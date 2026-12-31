@@ -22,6 +22,8 @@
 <link rel="modulepreload" href="./sevinc.js">
 <link rel="modulepreload" href="./mekan.js">
 <link rel="modulepreload" href="./laf.js">
+<link rel="modulepreload" href="./ses.js">
+<link rel="modulepreload" href="./yorum.js">
 <link rel="preload" as="fetch" crossorigin="anonymous" href="assets/player-a.glb">
 <link rel="preload" as="fetch" crossorigin="anonymous" href="assets/player-b.glb">
 <link rel="preload" as="fetch" crossorigin="anonymous" href="assets/player-c.glb">
@@ -49,6 +51,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #ruzgar{position:fixed;left:50%;top:calc(17% + 42px);transform:translateX(-50%);padding:3px 16px 5px;border-radius:8px;background:rgba(12,8,16,.7);font-size:22px;white-space:nowrap;pointer-events:none}
 #ogut{position:fixed;left:50%;bottom:max(84px,calc(env(safe-area-inset-bottom) + 64px));transform:translateX(-50%);width:max-content;max-width:min(430px,calc(100vw - 32px));margin:0;padding:10px 18px 11px;border-radius:10px;background:rgba(12,8,16,.82);text-align:center;font-size:21px;line-height:1.2;text-wrap:balance;pointer-events:none}
 #ogut:empty{display:none}
+#yorum{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(440px,calc(100vw - 24px));margin:0;text-align:center;font-size:20px;line-height:1.2;text-wrap:balance;pointer-events:none;text-shadow:0 0 4px #0c0810,0 1px 3px #0c0810,0 2px 10px #0c0810}#yorum b{color:#f2c14e;font-weight:800;margin-right:7px}
 #say{position:fixed;left:16px;right:16px;top:17%;text-align:center;pointer-events:none;text-shadow:0 2px 18px rgba(8,4,12,.9),0 1px 3px rgba(8,4,12,.8)}
 #say b{display:block;font-size:clamp(56px,15vw,104px);font-weight:800;line-height:.95}
 #talk p{position:fixed;left:0;top:0;margin:0;width:max-content;max-width:min(230px,46vw);padding:5px 12px 6px;border-radius:14px;background:#fff;color:#17121c;font-size:19px;line-height:1.15;text-align:center;pointer-events:none}
@@ -119,6 +122,12 @@ h1.ad{font-size:clamp(48px,14vw,96px);text-wrap:balance}
 @media(min-width:760px){.dolap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}}
 #menu,#over{gap:12px;padding-top:140px}
 #menu .go,#over .go{width:min(420px,100%);min-height:68px;font-size:32px;border-radius:12px;padding:4px 24px 6px}
+#balls.yazi{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#balls.az{color:#ff5a45}
+.modlar{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(420px,100%)}
+.modlar button{display:grid;gap:1px;min-height:60px;padding:8px 6px 9px;border-radius:12px;background:rgba(20,12,22,.72);line-height:1.1}.modlar button:hover{background:rgba(70,48,72,.85)}
+.modlar b{font-size:21px;font-weight:800}.modlar span{font-size:16px;color:#d9d0dc}
+#rutbe{width:min(300px,70vw);display:grid;gap:7px}#rutbe .track{background:rgba(255,255,255,.2)}#rutbe .track i{background:#f2c14e}
+#over #meydan{width:min(420px,100%);border-radius:12px}
 nav{display:grid;grid-template-columns:repeat(4,1fr);width:min(420px,100%);gap:8px}
 nav button{display:grid;justify-items:center;gap:4px;padding:10px 2px 9px;min-height:68px;border-radius:12px;background:rgba(20,12,22,.72);font-size:17px;line-height:1.1;white-space:nowrap}
 nav button:hover{background:rgba(70,48,72,.85)}nav svg{width:26px;height:26px;fill:#f2c14e}
@@ -128,7 +137,7 @@ nav button:hover{background:rgba(70,48,72,.85)}nav svg{width:26px;height:26px;fi
 .kesik span+span{position:absolute;inset:0;clip-path:polygon(-10% 84.5%,110% 67.5%,110% 130%,-10% 130%);transform:translate(.07em,.035em);color:#f2c14e}
 #el{position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 0 0 9px rgba(255,255,255,.25);pointer-events:none}
 #load{width:min(280px,64vw);padding:27px 0}
-@media(max-height:480px){#info{display:none}#say{top:12%}#ogut{bottom:max(14px,env(safe-area-inset-bottom))}section{gap:6px;padding-top:50px}h1,.kesik{font-size:56px}.go,#menu .go,#over .go{min-height:48px;font-size:24px}#menu,#over{gap:7px;padding-top:40px}nav button{min-height:48px;padding:6px 2px;grid-auto-flow:column;align-items:center;justify-content:center;gap:7px}nav svg{width:20px;height:20px}}
+@media(max-height:480px){#info{display:none}#say{top:12%}#ogut{bottom:max(14px,env(safe-area-inset-bottom))}section{gap:6px;padding-top:50px}h1,.kesik{font-size:56px}.go,#menu .go,#over .go{min-height:48px;font-size:24px}#menu,#over{gap:7px;padding-top:40px}.modlar button{min-height:48px;padding:3px 6px}#over #meydan{min-height:48px}nav button{min-height:48px;padding:6px 2px;grid-auto-flow:column;align-items:center;justify-content:center;gap:7px}nav svg{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}#say.pop b,.yildiz .var{animation:none}}
 
 </style>
@@ -142,6 +151,7 @@ nav button:hover{background:rgba(70,48,72,.85)}nav svg{width:26px;height:26px;fi
 <div id="talk" aria-live="polite"></div>
 <div id="say" role="status" aria-live="polite"></div>
 <p id="ogut" role="status" aria-live="polite"></p>
+<p id="yorum" role="status" aria-live="polite" hidden><b></b><span></span></p>
 <div id="ruzgar" hidden><span></span></div>
 <div id="bar" hidden><span id="barad">Falso</span><div class="track"><i id="fill"></i></div></div>
 <div id="stick" hidden><i></i></div>
@@ -153,12 +163,15 @@ nav button:hover{background:rgba(70,48,72,.85)}nav svg{width:26px;height:26px;fi
   <p id="info" role="status"></p>
   <div id="load" role="status" aria-label="Yükleniyor"><div class="track"><i id="fillLoad" style="transform:scaleX(0)"></i></div></div>
   <button class="go" id="play" hidden>Oyna</button>
+  <div class="modlar" id="modlar" hidden><button id="sureB"><b>Süreye karşı</b><span id="sureS">2 dakika, en çok puan</span></button><button id="gunB"><b>Günün maçı</b><span id="gunS">Herkese aynı 10 atış</span></button></div>
   <nav id="ek" hidden><button data-open="duo" id="duoB"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="7" r="3.2"/><circle cx="17" cy="8.5" r="2.7"/><path d="M2 20c0-4.5 2.4-7 6-7s6 2.5 6 7zM15.6 20c0-2.8-.7-5-2-6.6.9-.6 2-.9 3.4-.9 3.1 0 5 2.4 5 7.5z"/></svg>Elden ele</button><button data-open="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5.6 4.2 3-1.6 4.9H9.400l-1.600-4.900z"/></svg>Toplar</button><button data-open="wear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3 2 6.500 4 11l2.500-1V21h11V10l2.500 1 2-4.500L15.500 3c-.6 1.700-1.900 2.600-3.500 2.600S9.100 4.700 8.500 3z"/></svg>Kıyafet</button><button data-open="yer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a7.500 7.500 0 0 0-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0 0 12 2zm0 4.800a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600z"/></svg>Yer</button></nav>
 </section>
 <section id="over" hidden>
   <h1 id="total">0</h1>
   <p id="sum"></p>
+  <div id="rutbe"><span></span><div class="track"><i></i></div></div>
   <button class="go" id="again">Bir daha</button>
+  <button class="two" id="meydan" hidden>Arkadaşına meydan oku</button>
   <p id="near"></p>
   <nav><button data-menu><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.500 11H5v10h5v-6h4v6h5V11h2.500z"/></svg>Ana menü</button><button data-open="shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5.6 4.2 3-1.6 4.9H9.400l-1.600-4.900z"/></svg>Toplar</button><button data-open="wear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 3 2 6.500 4 11l2.500-1V21h11V10l2.500 1 2-4.500L15.500 3c-.6 1.700-1.900 2.600-3.500 2.600S9.100 4.700 8.500 3z"/></svg>Kıyafet</button><button data-open="yer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a7.500 7.500 0 0 0-7.500 7.500C4.500 15 12 22 12 22s7.500-7 7.500-12.500A7.500 7.500 0 0 0 12 2zm0 4.800a2.800 2.800 0 1 1 0 5.600 2.800 2.800 0 0 1 0-5.600z"/></svg>Yer</button></nav>
 </section>
@@ -297,13 +310,13 @@ window.SIM=(()=>{
   function make(L,clock,b,p,gx,gy){
     const h=p.hiz||0,yv=.25+b.hava,vz=Math.max(31*b.hiz*(1+h*.226),Math.sqrt(2*yv*L.D+9)),T=(vz-Math.sqrt(vz*vz-2*yv*(L.D-R)))/yv,dx=gx-L.x0;
     let a=p.a||0,c=p.b||0;const most=Math.max(0,19*T-Math.abs(dx)),all=Math.abs(a)+Math.abs(c);if(all>most){a*=most/all;c*=most/all}
-    for(let k=0;k<8;k++){let far=0;for(let u=.1;u<1;u+=.1)far=Math.max(far,Math.abs(L.x0+dx*u+a*u*(1-u)+c*u*(1-u)*(1-2*u)));if(far<HALF-.45)break;a*=.8;c*=.8}
+    for(let k=0;k<30;k++){let far=0;for(let u=.1;u<1;u+=.1)far=Math.max(far,Math.abs(L.x0+dx*u+a*u*(1-u)+c*u*(1-u)*(1-2*u)));if(far<HALF-.35)break;a*=.94;c*=.94}
     const g0=G*b.agir,rise=Math.max(clamp(g0*T*T/8,.25,2.1),over(L,b,p,gy))+(p.lob||0),g=p.yer?1:8*rise/(T*T)/g0,vy=p.yer?.4:Math.min(18,(gy-R)/T+4*rise/T);
-    return{L,clock,b,T,dx,a,c,cv:1,g,t:0,x:L.x0,y:R,z:0,vx:(dx+a+c)/T,vy,vz,energy:1,wx:0,wy:0,ev:[],got:L.simits.map(()=>false),
+    return{L,clock,b,T,hz:h,gap:9,dx,a,c,cv:1,g,t:0,x:L.x0,y:R,z:0,vx:(dx+a+c)/T,vy,vz,energy:1,wx:0,wy:0,ev:[],got:L.simits.map(()=>false),
     walls:0,hit:null,hitT:0,done:null,k:{x:0,p:0,s:0,ty:1.2,lock:false}}}
   // Topun kendi huyu (yalpalama, sürtünme) yolu kaydırır; boş sokakta deneme atışıyla nişan düzeltilir.
   function shot(L,clock=0,ball='deri',pre={}){
-    const b=BALLS[ball]||DERI,gx=pre.gx??0,gy=pre.gy??1.2,E={...L,wallZ:L.kids.length?L.kids[0].z:0,wind:0,dayi:null,kids:[],boxes:[],sheets:[],simits:[],keeper:0};let ax=gx,ay=gy;
+    const b=BALLS[ball]||DERI,gx=pre.gx??0,gy=pre.gy??1.2,E={...L,wallZ:L.kids.length?L.kids[0].z:0,wind:0,deneme:1,dayi:null,kids:[],boxes:[],sheets:[],simits:[],keeper:0};let ax=gx,ay=gy;
     for(let i=0;i<3;i++){const s=make(E,clock,b,pre,ax,ay);s.k={x:99,p:0,s:0,ty:1,lock:true};while(s.z<L.D-R-1e-6&&s.t<6&&!s.done)step(s,0,0);if(s.walls)break;ax+=clamp(gx-s.x,-.8,.8);if(!pre.yer)ay+=clamp(gy-s.y,-.8,.8)}
     return make({...L,wallZ:E.wallZ},clock,b,pre,ax,ay)}
 
@@ -339,7 +352,7 @@ window.SIM=(()=>{
     if(s.y>4.6){s.y=4.6;s.vy=Math.min(0,s.vy)}
     if(Math.abs(s.x)>HALF-R){s.x=Math.sign(s.x)*(HALF-R);s.vx*=-b.duvar;s.wx*=-.35;s.cv=0;if(!s.hit)s.walls++;s.ev.push('duvar')}
     L.simits.forEach((p,i)=>{if(!s.got[i]&&!s.hit&&Math.hypot(s.x-p.x,s.y-p.y,s.z-p.z)<.62){s.got[i]=true;s.energy=Math.min(1,s.energy+.35);s.ev.push('simit')}});
-    for(const k of L.kids){const y=kidY(k,s.t);const v=s.vz,h=s.y-y;if(!bounceBox(s,k.x,y+.88,k.z,.24,.88,.17,.12))continue;
+    for(const k of L.kids){const y=kidY(k,s.t);if(!s.hit&&y>.2&&Math.abs(s.z-k.z)<.12&&Math.abs(s.x-k.x)<.3&&s.y+R*.6<y+.06)s.alt=true;const v=s.vz,h=s.y-y;if(!bounceBox(s,k.x,y+.88,k.z,.24,.88,.17,.12))continue;
       // Kafanın üstünden ya da omuzdan sıyıran top yavaşlayıp yoluna gider, gövdeye çarpan geri seker
       if(!s.hit&&(h>1.5||s.vz>v*.6)){s.vz=Math.max(s.vz,v*(s.t-(s.gt??-1)>.12?.72:1));s.vy=Math.max(s.vy,h>1.5?1.5:s.vy);s.vx+=(s.x-k.x)*2.5;if(s.t-(s.gt??-1)>.12)s.ev.push('siyir');s.gt=s.t}
       else{s.vx+=(s.x-k.x)*5;s.vy=Math.max(s.vy,1.8);touch(s,'baraj')}}
@@ -364,9 +377,14 @@ window.SIM=(()=>{
     }else k.p=Math.min(1,k.p+dt*(3+Math.min(L.n,14)*.075)*(L.sur==='abi'?1.22:1));
     {const hx=k.x+k.s*L.reach*k.p,hy=1.5+(k.ty-1.5)*k.p,ax=k.x+k.s*.35*k.p,ay=.3,ux=hx-ax,uy=hy-ay;
       const q=clamp(((s.x-ax)*ux+(s.y-ay)*uy)/(ux*ux+uy*uy),0,1);
+      if(!s.hit&&Math.abs(s.z-kz)<.2+R)s.gap=Math.min(s.gap,Math.hypot(s.x-ax-ux*q,s.y-ay-uy*q)-.25-R);
       if(Math.hypot(s.x-ax-ux*q,s.y-ay-uy*q)<.25+R&&Math.abs(s.z-kz)<.2+R&&s.vz>0){s.vz*=-.4;s.vx=s.vx*.4+(s.x-ax)*2;s.vy=2;touch(s,'kaleci')}}
     if(s.z>=L.D-R){
       s.z=L.D-R;
+      // Direk ve üst kiriş: topun iç yarısı değerse içeri döner, dış yarısı değerse sahaya
+      {const ex=(Math.abs(s.x)-DOOR_W-.05)/(R+.05),ey=(s.y-DOOR_H-.05)/(R+.05),e=Math.abs(ex)<1&&s.y<DOOR_H+.12?ex:Math.abs(ey)<1&&Math.abs(s.x)<DOOR_W+.1?ey:null;
+        if(e!==null&&!s.hit&&!L.deneme){const top=e!==ex;if(e<-.3){s.direk=true;s.ev.push('direk');if(top){s.y=DOOR_H-.12}else s.x=Math.sign(s.x)*(DOOR_W-.12)}
+          else{s.vz*=-.5;if(top)s.vy=2+e*4;else s.vx=Math.sign(s.x)*e*7;s.z-=.02;touch(s,'direk');return}}}
       if(Math.abs(s.x)<DOOR_W&&s.y<DOOR_H){s.done='gol';s.ev.push('gol');s.end={x:s.x,y:s.y,vx:s.vx};const g=targetAt(L.target,s.clock);s.tgt=Math.hypot(s.x-g.x,s.y-g.y)<L.target.r+R*.4;if(s.tgt)s.ev.push('hedef')}
       else{
         const tel=L.mek==='hali',w=tel?-1:WINDOWS.findIndex(([x,y])=>Math.abs(s.x-x)<.5+R&&Math.abs(s.y-y)<.6+R);
@@ -374,7 +392,7 @@ window.SIM=(()=>{
         if(w>=0&&!s.hit){s.win=w;touch(s,'cam')}else touch(s,tel?'tel':'disari');
       }
     }
-    if(!s.done&&((s.hit&&s.t-s.hitT>(s.hit==='baraj'?2:1.1))||s.t>7||s.vz<1&&!s.hit)){s.done='kacti';if(!s.hit)s.hit='yavas'}
+    if(!s.done&&((s.hit&&s.t-s.hitT>(s.hit==='baraj'?2:s.hit==='direk'?1.4:1.1))||s.t>7||s.vz<1&&!s.hit)){s.done='kacti';if(!s.hit)s.hit='yavas'}
   }
   // Parmak şimdiki yerinde kalırsa topun geçeceği noktalar, 0,8 metrede bir. hit: yolun bittiği engel
   function peek(s,sx,sy,len){
@@ -391,6 +409,11 @@ window.SIM=(()=>{
     if(Math.abs(s.end.x)>1.7&&s.end.y>1.5)rows.push(['Köşe',100]);
     if(Math.abs(s.end.vx)>3.5)rows.push(['Falso',50]);
     if(s.hit)rows.push(['Şansa bak',25]);
+    if(s.direk)rows.push(['Direkten',150]);
+    if(s.alt)rows.push(['Barajın altından',250]);
+    if(s.gap<.045&&!s.hit)rows.push(['Parmak ucundan',75]);
+    if(s.hz>.55)rows.push(['Abanma',50]);
+    if(s.L.D>=28)rows.push(['Uzaktan',50]);
     if(s.L.sur==='abi')rows.push(['Abiyi geçtin',150]);
     if(s.L.sur==='poyraz')rows.push(['Poyraza rağmen',100]);
     if(s.L.sur==='altin')rows.push(['Altın vuruş',2*rows.reduce((a,q)=>a+q[1],0)]);
