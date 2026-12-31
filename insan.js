@@ -14,14 +14,17 @@ const models = {}, tex = {}; let ao, clips, data, bones, folds;
 
 // Telefonda büyük resimler yarı boya iner; ekranda zaten küçük görünürler, bellek ise dört kat azalır
 function half(t, max) { const m = t.image; if (!touch || m.width <= max) return t; const c = document.createElement('canvas'); c.width = max; c.height = Math.round(m.height * max / m.width); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, c.width, c.height); t.image = c; return t; }
+// Takılan ya da kopan indirme yeniden denenir; yoksa açılış sonsuza dek bekler. Yeni deneme başka adresle
+// istenir, çünkü tarayıcı aynı adresi asılı kalan ilk isteğin arkasında bekletir
+async function inat(f, n = 3) { for (let i = 1; ; i++) { let z; try { return await Promise.race([f(i > 1 ? '?d=' + i : ''), new Promise((_, r) => { z = setTimeout(() => r(Error('indirme gecikti')), i * 7000); })]); } catch (e) { if (i >= n) throw e; } finally { clearTimeout(z); } } }
 export async function load(tick) {
   const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader(), jobs = [];
-  const get = async (f) => { const r = await fetch('assets/' + f); if (!r.ok) throw Error(f + ' ' + r.status); return r; };
-  for (const n of ['player-a', 'player-b', 'player-c', 'keeper']) jobs.push(gl.loadAsync(`assets/${n}.glb`).then((g) => { models[n] = g.scene; }));
+  const get = (f, tur) => inat(async (d) => { const r = await fetch('assets/' + f + d); if (!r.ok) throw Error(f + ' ' + r.status); return r[tur](); });
+  for (const n of ['player-a', 'player-b', 'player-c', 'keeper']) jobs.push(inat((d) => gl.loadAsync(`assets/${n}.glb${d}`)).then((g) => { models[n] = g.scene; }));
   for (const n of ['skin-light1', 'skin-light2', 'skin-dark', 'eye', 'brow-001', 'brow-006', 'hair-short01', 'hair-short02', 'hair-short04'])
-    jobs.push(tl.loadAsync(`assets/${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex[n] = half(t, n.startsWith('skin') ? 1024 : 512); }));
-  jobs.push(get('kit-ao.webp').then((r) => r.blob()).then(createImageBitmap).then((b) => { ao = b; }));
-  jobs.push(get('clips.bin').then((r) => r.arrayBuffer()).then((b) => {
+    jobs.push(inat((d) => tl.loadAsync(`assets/${n}.webp${d}`)).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex[n] = half(t, n.startsWith('skin') ? 1024 : 512); }));
+  jobs.push(get('kit-ao.webp', 'blob').then(createImageBitmap).then((b) => { ao = b; }));
+  jobs.push(get('clips.bin', 'arrayBuffer').then((b) => {
     const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)));
     clips = h.clips; clips.hip = h.hip; bones = h.bones; data = new Int16Array(b, 4 + n);
   }));
@@ -73,7 +76,9 @@ export class Person {
       brows: new THREE.MeshStandardMaterial({ map: tex[brow], transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
       hair: hair && new THREE.MeshStandardMaterial({ map: tex[hair], alphaTest: .45, side: THREE.DoubleSide, roughness: .6 }),
     };
-    this.dress = (k) => { M.kit.map.dispose(); M.kit.map = D.kit({ ...k, skin: { 'skin-light1': '#dfa883', 'skin-light2': '#c99c78', 'skin-dark': '#5a3524' }[skin] }, ao); this.pants(k.legs); };
+    // Ten değişimi; koyu: tenin rengini koyultan çarpan. Boş çağrılınca modelin kendi teni döner
+    let kara = 1; this.ten = (n, koyu = 1) => { M.skin.map = tex[n || skin]; M.skin.color.setScalar(kara = koyu); this.tenN = n || skin; }; this.tenN = skin;
+    this.dress = (k) => { M.kit.map.dispose(); M.kit.map = D.kit({ ...k, skin: '#' + new THREE.Color({ 'skin-light1': '#dfa883', 'skin-light2': '#c99c78', 'skin-dark': '#5a3524' }[this.tenN]).multiplyScalar(kara).getHexString() }, ao); this.pants(k.legs); };
     this.b = {};
     this.body.traverse((o) => {
       if (o.isBone) this.b[o.name] = o;
@@ -82,6 +87,8 @@ export class Person {
     { const l = []; this.body.updateMatrixWorld(true); this.body.traverse((o) => { if (o.isSkinnedMesh) l.push(o); }); this.bonesets = unite(l); PEOPLE.push(this); }
     this.list = bones.map((n) => this.b[n]); this.scale = this.b.hips.position.y / clips.hip; this.pants(kit.legs);
   }
+  // Kel: bütün saçlar gizlenir. kendi: modelin ilk saçına döner
+  kel(kendi) { this.body.traverse((o) => { if (o.name === 'hair') o.visible = !!kendi; }); if (this.maneO) this.maneO.visible = false; this.maneN = ''; }
   // Saçı değiştirir; saçlar inmediyse eldeki kalır
   mane(style, color) {
     const [n, gain] = SAC[style] || SAC.kisa, src = manes[n]; if (!src) return false;

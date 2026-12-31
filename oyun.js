@@ -169,13 +169,13 @@ function skin() { const k = skins[cur()]; ball.geometry = k.geo; ball.material =
 /* ---------- Kıyafet ---------- */
 const TOPS = [['Baskılı tişört', { shirt: '#a63a30', trim: '#e8dfcf', style: 'baski' }], ['Çizgili tişört', { shirt: '#e4e0d4', trim: '#27406b', style: 'cizgi' }], ['Ekose gömlek', { shirt: '#4f7a4a', trim: '#22301f', style: 'ekose' }], ['Siyah tişört', { shirt: '#24262c', trim: '#c9a24a', style: 'baski' }], ['Mavi tişört', { shirt: '#2f6fae', trim: '#f2efe6', style: 'baski' }], ['Pembe gömlek', { shirt: '#c96f86', trim: '#7d2f45', style: 'ekose' }]];
 // Karakterler yalnız görünüştür; vuruş ve kurtarış herkeste aynıdır. en, boy: gövde ölçeği, bas: baş ölçeği
-const KAR = [['Mahalleli', { en: 1, boy: 1, bas: 1 }], ['Goddik', { en: .8, boy: .74, bas: 1.24 }], ['Karadavut', { en: 1.32, boy: 1.13, bas: .94 }]];
-const boyla = (p, i) => { const k = (KAR[i] || KAR[0])[1]; p.g.scale.set(k.en, k.boy, k.en); p.b.head.scale.setScalar(k.bas); };
+const KAR = [['Mahalleli', { en: 1, boy: 1, bas: 1 }], ['Goddik', { en: .8, boy: .74, bas: 1.24, sac: 'kut', renk: '#b08850' }], ['Karadavut', { en: 1.32, boy: 1.13, bas: .94, kel: 1, ten: 'skin-dark', koyu: .42 }]];
+const boyla = (p, i) => { const k = (KAR[i] || KAR[0])[1]; p.g.scale.set(k.en, k.boy, k.en); p.b.head.scale.setScalar(k.bas); p.ten(k.ten, k.koyu); };
 const KLAF = [null, { gol: ['Boyu bir karış, golü on numara!', 'Goddik attı, kale küçüldü!', 'Topla aynı boydasın be Goddik!'], kacti: ['Goddik, topun altında kaldın!', 'Büyüyünce atarsın Goddik!'] }, { gol: ['Karadavut vurdu, mahalle sallandı!', 'Kalecinin rüyasına gireceksin Karadavut!', 'Yer yarıldı be Karadavut!'], kacti: ['Karadavut, topu değil sokağı dövdün!', 'O cüsseyle bu mu Karadavut?'] }];
 const LOWS = [['Gri şort', { shorts: '#46505f' }], ['Haki şort', { shorts: '#8a7a55' }], ['Siyah şort', { shorts: '#1e2026' }], ['Kot pantolon', { shorts: '#37547d', legs: '#37547d' }], ['Eşofman', { shorts: '#2a2d36', legs: '#2a2d36' }]];
 const FEET = [['Beyaz spor', { shoes: '#e2ded4', socks: '#e6e2da' }], ['Kırmızı spor', { shoes: '#c22f24', socks: '#e6e2da' }], ['Siyah spor', { shoes: '#1d1e22', socks: '#2a2a2e' }], ['Çorap üstü terlik', { shoes: '#23508c', socks: '#efece4', terlik: 1 }]];
 const HAIRS = [['Kâküllü', 'kisa'], ['Yana taralı', 'yana'], ['Kısa', 'daginik'], ['Dalgalı', 'gur'], ['Afro', 'afro'], ['Küt', 'kut'], ['At kuyruğu', 'kuyruk']], HUES = [['Kahve', { c: '#6b452b' }], ['Siyah', { c: '#2a2526' }], ['Kumral', { c: '#b08850' }], ['Kızıl', { c: '#a94e26' }], ['Kır', { c: '#b9b4ac' }]];
-const comb = (p, o) => p.mane((HAIRS[o.sac] || HAIRS[0])[1], (HUES[o.renk] || HUES[0])[1].c);
+const comb = (p, o) => { const k = (KAR[o.kar] || KAR[0])[1]; return k.kel ? p.kel() : k.sac ? p.mane(k.sac, k.renk) : tara(p, o); }, tara = (p, o) => p.mane((HAIRS[o.sac] || HAIRS[0])[1], (HUES[o.renk] || HUES[0])[1].c);
 const up = (v) => v.toLocaleUpperCase('tr'), outfit = (o = opt, name = o.isim) => ({ ...(TOPS[o.ust] || TOPS[0])[1], ...(LOWS[o.alt] || LOWS[0])[1], ...(FEET[o.ayak] || FEET[0])[1], name: up(name || (o.kar && KAR[o.kar] ? KAR[o.kar][0] : '')), seed: 9 });
 // Elden ele maçta ikinci oyuncu başka kıyafetle çıkar
 function dress() { const p = duo ? duo.k % 2 : 0, o = duo?.oda ? duo.kit[p] : p ? { ust: opt.ust === 4 ? 1 : 4, alt: opt.alt === 2 ? 1 : 2, ayak: opt.ayak === 1 ? 0 : 1, sac: opt.sac === 4 ? 1 : 4, renk: opt.renk === 1 ? 0 : 1 } : opt, key = JSON.stringify([o.kar, o.ust, o.alt, o.ayak, duo ? adlar()[p] : opt.isim]); comb(kicker, o); boyla(kicker, o.kar); if (kicker.key === key) return; kicker.key = key; kicker.dress(outfit(o, duo ? adlar()[p] : opt.isim)); }
@@ -190,8 +190,10 @@ function portrait() {
 }
 // Bir yeri kısa süreliğine kurar, işi yapar, eskisine döner
 function visit(k, f) { const was = W.now, on = W.road.visible, exp = gl.toneMappingExposure; W.place(k); gl.toneMappingExposure = W.exp; try { return f(); } finally { W.place(was); W.road.visible = on; gl.toneMappingExposure = exp; } }
+// Goddik ve Karadavut'un saçı kendine özgüdür; saç seçimi yalnız Mahalleli'de görünür
+const sacli = () => { for (const i of ['sac', 'renk']) { const v = opt.kar ? 'none' : ''; $(i).style.display = v; $(i).previousElementSibling.style.display = v; } };
 function wardrobe() {
-  for (const [id, key, list, hue] of [['kar', 'kar', KAR], ['ust', 'ust', TOPS, 'shirt'], ['alt', 'alt', LOWS, 'shorts'], ['ayak', 'ayak', FEET, 'shoes'], ['sac', 'sac', HAIRS], ['renk', 'renk', HUES, 'c']]) { const box = $(id); box.textContent = ''; list.forEach(([name, k], i) => { const b = document.createElement('button'), d = document.createElement('i'), s = document.createElement('span'); if (hue) d.style.background = k[hue]; else d.hidden = true; if (k.trim) d.style.borderColor = k.trim; s.textContent = name; b.append(d, s); b.setAttribute('aria-pressed', opt[key] === i); b.onclick = () => { opt[key] = i; keepOpt(); [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', j === i)); dress(); preview(); }; box.append(b); }); }
+  for (const [id, key, list, hue] of [['kar', 'kar', KAR], ['ust', 'ust', TOPS, 'shirt'], ['alt', 'alt', LOWS, 'shorts'], ['ayak', 'ayak', FEET, 'shoes'], ['sac', 'sac', HAIRS], ['renk', 'renk', HUES, 'c']]) { const box = $(id); box.textContent = ''; list.forEach(([name, k], i) => { const b = document.createElement('button'), d = document.createElement('i'), s = document.createElement('span'); if (hue) d.style.background = k[hue]; else d.hidden = true; if (k.trim) d.style.borderColor = k.trim; s.textContent = name; b.append(d, s); b.setAttribute('aria-pressed', opt[key] === i); b.onclick = () => { opt[key] = i; keepOpt(); [...box.children].forEach((c, j) => c.setAttribute('aria-pressed', j === i)); sacli(); dress(); preview(); }; box.append(b); }); } sacli();
   $('isim').value = opt.isim; preview(); H.hairs().then(() => { dress(); if (!$('wear').hidden) preview(); }).catch(() => {});
 }
 const clean = (v) => v.replace(/[^\p{L}\p{N} .'-]/gu, '').trimStart().slice(0, 10);
@@ -260,7 +262,7 @@ function ready() { $('pass').hidden = true; $('hud').hidden = false; clock = 3 +
 const ATIS_SN = 25; let odaSon = false;
 // Kalede kim varsa onun nick'i ve kıyafeti görünür
 const KAL = { shirt: '#e0862a', sleeve: '#e0862a', trim: '#2b2f3a', shorts: '#2b3040', socks: '#e8e4da', shoes: '#33353b', gloves: '#f1ead8', style: 'baski', seed: 10 };
-function kaleGiy() { const p = duo?.oda ? 1 - duo.k % 2 : -1, key = p < 0 ? '' : p + duo.ad[p] + duo.kit[p].ust + duo.kit[p].kar; if ((kal.key || '') === key) return; kal.key = key; boyla(kal, p < 0 ? 0 : duo.kit[p].kar); kal.dress(p < 0 ? KAL : { ...outfit(duo.kit[p], duo.ad[p]), gloves: KAL.gloves }); }
+function kaleGiy() { const p = duo?.oda ? 1 - duo.k % 2 : -1, key = p < 0 ? '' : p + duo.ad[p] + duo.kit[p].ust + duo.kit[p].kar; if ((kal.key || '') === key) return; kal.key = key; boyla(kal, p < 0 ? 0 : duo.kit[p].kar); if (p < 0) kal.kel(true); else comb(kal, duo.kit[p]); kal.dress(p < 0 ? KAL : { ...outfit(duo.kit[p], duo.ad[p]), gloves: KAL.gloves }); }
 const kalede = () => izle() && (['aim', 'run', 'fly'].includes(mode) || mode === 'result' && !cheer && !anger);
 // Kaleci ekrana dokununca kapı düzleminde o noktaya uçar
 function uc(x, y) {
@@ -348,7 +350,7 @@ function setPause(v) { if (v && (!playing() || paused || busy())) return; paused
 // Süren sahneyi bırakır: sevinç, tekrar, kızan komşular
 function calm0() { altyazi(null); rep = null; cheer = false; act = null; chat = []; anger = null; $('talk').textContent = $('ogut').textContent = ''; $('tekrar').hidden = true; endGag(); if (held) held.visible = false; for (const p of folk) p.g.visible = false; kicker.hold(0, 0, 0, new THREE.Quaternion()); kicker.tilt.position.set(0, 0, 0); kicker.body.position.set(0, 0, 0); say('', ''); }
 // Yeni sürüm yalnız ana menüde yüklenir (index.html)
-window.mesgul = () => mode !== 'menu' || $('menu').hidden || $('menu').inert;
+let kuruldu = true; window.birak = () => { if (gl) gl.forceContextLoss(); }; window.mesgul = () => !kuruldu || mode !== 'menu' || $('menu').hidden || $('menu').inert;
 function goMenu() { if (O.oda.faz !== 'yok') O.cik(); odaBit(); if (mod === 'link') rakip = null; setPause(false); calm0(); duo = null; mod = ''; L.sur = null; L.wind = 0; skin(); dress(); W.sweep(); S = SIM.shot(L, clock, save.b); trail = []; mode = 'menu'; ambient(); for (const i of PANELS) { $(i).hidden = i !== 'menu'; $(i).inert = false; } $('hud').hidden = $('bar').hidden = true; showBest(); $('play').focus({ preventScroll: true }); window.surumBak?.(); }
 function kick() { if (mode !== 'aim' || busy() || izle() && !duo.gel) return; kosu = RUN;
   // Şut kalecinin telefonuna ulaşsın diye vuranın koşusu uzundur; iki topun yolu böylece aynı ana denk gelir
@@ -840,7 +842,7 @@ function draw() {
 }
 
 // Telefon belleği yetmeyip ekran kartı bağlantısını koparırsa sayfa bir kez hafif ayarla yeniden açılır
-cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { if (hafif) return fail('Telefonun belleği yetmedi. Açık sekmeleri kapatıp sayfayı yenile.'); sessionStorage.setItem('falso.hafif', '1'); location.reload(); } catch { fail('Ekran kartı durdu. Sayfayı yenile.'); } });
+cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (window.yenileniyor) return; try { if (hafif) return fail('Telefonun belleği yetmedi. Açık sekmeleri kapatıp sayfayı yenile.'); sessionStorage.setItem('falso.hafif', '1'); location.reload(); } catch { fail('Ekran kartı durdu. Sayfayı yenile.'); } });
 // Açılış hiçbir adımı sonsuza dek beklemez: süre dolunca ya da adım hata verince yoluna devam eder
 const soon = (p, ms) => Promise.race([Promise.resolve(p).catch((e) => console.warn(e)), new Promise((f) => setTimeout(f, ms))]);
 const iz = (s) => { $('info').textContent = s ? s[0].toLocaleUpperCase('tr') + s.slice(1) : ''; };
@@ -875,12 +877,14 @@ async function heat() {
 /* ---------- Açılış ---------- */
 showBest();
 (async () => {
+  const agir = setTimeout(() => iz('internet yavaş, dosyalar iniyor'), 8000);
   try {
     await Promise.all([H.load((k) => { $('fillLoad').style.transform = `scaleX(${k})`; }), soon(document.fonts?.load('800 40px "Saira Condensed"').catch(() => {}), 1500)]);
+    await soon(window.surumIlk, 3500); if (window.yenileniyor) await nap(8000); kuruldu = false; clearTimeout(agir);
     iz('sahne kuruluyor');
     await new Promise((f) => setTimeout(f, 30)); build();
     // Bütün nesneler bir kez sahneye girer ki oyun sırasında derleme takılması olmasın
     L.boxes = [{ kind: 'car', x: 2.6, z: 14, w: 1.7, h: 1.35, l: 3.6, amp: 0, hue: 1 }, { kind: 'cart', w: 1.3, h: 1.9, l: .8 }, { kind: 'cart', w: 1.3, h: 1.9, l: .8 }]; L.sheets = [{ x: -2.6, z: 17, w: 3.4, bot: 1.7, top: 3.4, hue: 0 }];
-    SIM.plan(L.boxes.slice(1), SIM.rng(3)); setLevel(); people(0); W.aim({ swing: 1, x: 0, top: 2.72, len: 1.35, amp: 0, w: 1, ph: 0 }, 0, 0); W.smash(3, 0, 0); abi.g.visible = true; for (const p of folk) p.g.visible = true; gags.all((o) => { o.visible = true; }); const odd = [W.sira(), W.cop()]; scene.add(...odd); for (const o of W.places) o.visible = true; iz('son hazırlık'); await soon(comp.compile(), 3000); scene.remove(...odd); W.now = ''; W.place('sokak'); W.places[5].visible = W.places[6].visible = false; gags.clear(); for (const p of folk) p.g.visible = false; W.sweep(); abi.g.visible = false; iz(''); $('load').hidden = true; setTimeout(() => cv.classList.add('on'), 120); $('play').hidden = false; $('ek').hidden = $('modlar').hidden = false; requestAnimationFrame(frame); heat();
+    SIM.plan(L.boxes.slice(1), SIM.rng(3)); setLevel(); people(0); W.aim({ swing: 1, x: 0, top: 2.72, len: 1.35, amp: 0, w: 1, ph: 0 }, 0, 0); W.smash(3, 0, 0); abi.g.visible = true; for (const p of folk) p.g.visible = true; gags.all((o) => { o.visible = true; }); const odd = [W.sira(), W.cop()]; scene.add(...odd); for (const o of W.places) o.visible = true; iz('son hazırlık'); await soon(comp.compile(), 3000); scene.remove(...odd); W.now = ''; W.place('sokak'); W.places[5].visible = W.places[6].visible = false; gags.clear(); for (const p of folk) p.g.visible = false; W.sweep(); abi.g.visible = false; iz(''); kuruldu = true; $('load').hidden = true; setTimeout(() => cv.classList.add('on'), 120); $('play').hidden = false; $('ek').hidden = $('modlar').hidden = false; requestAnimationFrame(frame); heat();
   } catch (e) { console.error(e); return fail(window.WebGL2RenderingContext ? 'Oyun açılamadı. Sayfayı yenile. (' + String(e?.message || e).slice(0, 90) + ')' : 'Bu oyun WebGL 2 ister. Tarayıcını güncelle ya da başka bir tarayıcıda aç.'); }
 })();
