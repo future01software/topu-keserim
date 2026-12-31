@@ -45,28 +45,28 @@ const S = 512, mix = (a, b, t) => a + (b - a) * t, step = (a, b, v) => { const t
 
 export function asphalt() {
   const big = fbm(S, 3, 4, 1), fine = noise(S, 256, 2), mid = noise(S, 128, 3), cr = fbm(S, 5, 5, 9);
-  return surface(S, 3.2, 3.2, (i) => {
-    const crack = 1 - step(.0, .011, Math.abs(cr[i] - .5)), st = step(.62, .95, mid[i]), v = 42 + big[i] * 30 + fine[i] * 24 + st * 34 - crack * 34;
+  return surface(S, 3.2, 1.5, (i) => {
+    const crack = (1 - step(.0, .006, Math.abs(cr[i] - .5))) * step(.5, .62, big[i]) * .7, st = step(.62, .95, mid[i]), v = 50 + big[i] * 26 + fine[i] * 16 + st * 18 - crack * 34;
     return [v * 1.0, v * .98, v * .98, fine[i] * .34 + mid[i] * .5 - crack * .9, .74 + big[i] * .2];
   });
 }
 export function plaster() {
   const big = fbm(S, 4, 5, 21), fine = noise(S, 200, 22), chip = fbm(S, 6, 5, 25), run = noise(S, 48, 26);
-  return surface(S, 3.4, 2.2, (i, x, y) => {
-    const streak = run[((y >> 5) * S) + x] * .10, c = step(.655, .675, chip[i]), v = 1 - big[i] * .34 - streak - fine[i] * .05;
+  return surface(S, 3.4, 1.1, (i, x, y) => {
+    const streak = run[((y >> 5) * S) + x] * .10, c = step(.70, .74, chip[i]) * .5, v = 1 - big[i] * .2 - streak * .5 - fine[i] * .04;
     return [mix(255 * v, 142, c), mix(252 * v, 132, c), mix(246 * v, 122, c), big[i] * .55 + fine[i] * .22 - c * .5, .86];
   });
 }
 export function brick() {
   const big = fbm(S, 4, 4, 31), fine = noise(S, 160, 32), R = rng(33), tone = Array.from({ length: 256 }, R), W = S / 8, H = S / 16;
-  return surface(S, 1.9, 3, (i, x, y) => {
+  return surface(S, 1.9, 2, (i, x, y) => {
     const row = y / H | 0, u = (x + (row % 2) * W / 2) % S, col = u / W | 0, fx = u % W, fy = y % H, e = Math.min(fx, W - fx, fy, H - fy) + fine[i] * 2.2, b = step(2.2, 4.6, e), t = tone[row * 16 + col], v = .62 + t * .36 + big[i] * .25 - fine[i] * .12;
     return [mix(120 + big[i] * 30, 176 * v, b), mix(112 + big[i] * 28, 96 * v, b), mix(104 + big[i] * 25, 74 * v, b), b * .8 + fine[i] * .22, mix(.95, .8, b)];
   });
 }
 export function pavers() {
   const big = fbm(S, 4, 4, 41), fine = noise(S, 220, 42), R = rng(43), tone = Array.from({ length: 64 }, R), W = S / 4;
-  return surface(S, 1.6, 3, (i, x, y) => {
+  return surface(S, 1.6, 1.8, (i, x, y) => {
     const fx = x % W, fy = y % W, e = Math.min(fx, W - fx, fy, W - fy), b = step(1.5, 5, e), v = (110 + tone[(y / W | 0) * 4 + (x / W | 0)] * 34 + big[i] * 40 + fine[i] * 16) * mix(.45, 1, b);
     return [v, v * .97, v * .92, b * .7 + fine[i] * .2, .82];
   });
@@ -164,30 +164,12 @@ function globe(fn, seed) {
   }
   ga.putImageData(A, 0, 0); gb.putImageData(B, 0, 0); return { map: tex(a), bumpMap: tex(b, false) };
 }
-function dent(geo, f) { const p = geo.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); f(v); p.setXYZ(i, v.x, v.y, v.z); } geo.computeVertexNormals(); return geo; }
 let leather;
 export function ball(id, R) {
   const S = () => new THREE.SphereGeometry(R, 40, 28), M = (o) => new THREE.MeshPhysicalMaterial({ bumpScale: 1.2, roughness: .42, clearcoat: .35, clearcoatRoughness: .4, ...o }), C = (l) => l.map(hex), lt = () => (leather ||= football());
   switch (id) {
     case 'plastik': { const [r, w, y] = C(['#d8281e', '#f3efe4', '#f0b51c']); return { geo: S(), mat: M({ ...globe((v, g, p, t) => { const k = p / 6.28318 * 8, e = Math.abs(k - Math.round(k)), cap = t < .28 || t > 2.86; return [cap ? y : Math.floor(k) % 2 ? r : w, cap || e > .03 ? .8 : .4]; }, 51), roughness: .2, clearcoat: .8, clearcoatRoughness: .12 }) }; }
-    case 'gazete': {
-      const [c, g] = canvas(1024, 512), r = rng(61); g.fillStyle = '#c9c2ae'; g.fillRect(0, 0, 1024, 512);
-      for (let i = 0; i < 90; i++) { g.save(); g.translate(r() * 1024, r() * 512); g.rotate(r() * 6.3); g.fillStyle = ['#d6d0bd', '#c2baa5', '#cfc8b4'][i % 3]; g.fillRect(-70, -50, 140, 100); g.fillStyle = '#2b2926'; g.font = '800 24px Arial'; if (i % 3 === 0) g.fillText(['TOPU KESTİ', 'SON DAKİKA', 'CAM KIRILDI', 'MAHALLE'][i % 4], -62, -26); g.globalAlpha = .6; for (let y = -16; y < 44; y += 7) for (let x = -62; x < 58;) { const w = 5 + r() * 16; g.fillRect(x, y, w, 2.6); x += w + 4; } if (i % 5 === 0) { g.globalAlpha = .8; g.fillStyle = '#5a5650'; g.fillRect(-10, -14, 66, 44); } g.restore(); }
-      g.lineWidth = 46; for (const [col, k] of [['rgba(150,104,52,.92)', 0], ['rgba(158,112,58,.92)', 2.2], ['rgba(140,96,48,.92)', 4.3]]) { g.strokeStyle = col; g.beginPath(); for (let x = 0; x <= 1024; x += 16) g.lineTo(x, 256 + Math.sin(x / 1024 * 6.28318 + k) * 150); g.stroke(); }
-      const n = fbm(512, 10, 4, 62), [b, gb] = canvas(512), B = gb.createImageData(512, 512); for (let i = 0; i < n.length; i++) { const q = Math.abs(n[i] - .5) * 900; B.data[i * 4] = B.data[i * 4 + 1] = B.data[i * 4 + 2] = Math.min(255, q); B.data[i * 4 + 3] = 255; } gb.putImageData(B, 0, 0);
-      const s = [...Array(26)].map(() => [new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize(), .9 + r() * .1]);
-      return { geo: dent(S(), (v) => { const d = v.clone().normalize(); let q = 1; for (const [k, h] of s) q = Math.min(q, h / Math.max(.01, d.dot(k))); v.copy(d).multiplyScalar(R * Math.min(1, q)); }), mat: M({ map: tex(c), bumpMap: tex(b, false), bumpScale: 2, roughness: .75, clearcoat: .15 }) };
-    }
-    case 'kutu': {
-      const [c, g] = canvas(1024, 512), f = g.createLinearGradient(0, 0, 0, 512); f.addColorStop(0, '#e8571d'); f.addColorStop(1, '#b81f1a'); g.fillStyle = f; g.fillRect(0, 0, 1024, 512); g.fillStyle = '#ffd34d'; g.beginPath(); for (let x = 0; x <= 1024; x += 8) g.lineTo(x, 330 + Math.sin(x / 512 * 6.28318) * 34); for (let x = 1024; x >= 0; x -= 8) g.lineTo(x, 392 + Math.sin(x / 512 * 6.28318) * 34); g.fill();
-      g.fillStyle = '#fff6e0'; g.textAlign = 'center'; for (const x of [256, 768]) { g.font = '800 118px "Saira Condensed",Arial'; g.fillText('GAZOZ', x, 210); g.font = '600 44px "Saira Condensed",Arial'; g.fillText('mahalle usulü', x, 262); } g.fillStyle = '#b9bcc0'; g.fillRect(0, 0, 1024, 46); g.fillRect(0, 470, 1024, 42);
-      const h = R * 1.0, w = R * .62, P = [[0, -h * .94], [w * .7, -h * .94], [w * .8, -h], [w, -h * .86], ...[-.6, -.4, -.2, 0, .2, .4, .6].map((y) => [w, y * h]), [w, h * .84], [w * .82, h * .97], [w * .76, h], [w * .74, h * .93], [0, h * .93]].map((p) => new THREE.Vector2(...p)), geo = new THREE.LatheGeometry(P, 40), p = geo.attributes.position, u = geo.attributes.uv; for (let i = 0; i < p.count; i++) u.setY(i, Math.hypot(p.getX(i), p.getZ(i)) < w * .9 ? .97 : p.getY(i) / h * .5 + .5);
-      const [b, gb] = canvas(64); gb.fillStyle = '#888'; gb.fillRect(0, 0, 64, 64); return { geo: dent(geo, (v) => { const k = Math.exp(-((v.y - h * .15) ** 2) / (h * h * .05)); if (v.x > 0) v.x *= 1 - .38 * k * (v.x / w); if (v.z < 0) v.z *= 1 - .2 * Math.exp(-((v.y + h * .4) ** 2) / (h * h * .04)); }), mat: M({ map: tex(c), bumpMap: tex(b, false), roughness: .28, metalness: .55, clearcoat: .6, clearcoatRoughness: .15 }) };
-    }
     case 'basket': { const [o, k] = C(['#c9602a', '#1d1512']); return { geo: S(), mat: M({ ...globe((v, g, p) => { const e = Math.min(Math.abs(v[0]), Math.abs(v[1]), Math.abs(Math.abs(v[2]) - .62 - v[1] * v[1] * .18)); return e < .022 ? [k, .1] : [o, .55 + .3 * (Math.sin(v[0] * 95) * Math.sin(v[1] * 95) * Math.sin(v[2] * 95) > .1)]; }, 53), roughness: .62, clearcoat: .1 }) }; }
-    case 'patlak': return { geo: dent(S(), (v) => { const d = v.y * .75 + v.x * .55 - R * .28; if (d > 0) { v.y -= d * 1.25; v.x -= d * .8; } const k = 1 + Math.sin(Math.atan2(v.z, v.x) * 7) * .035 * Math.max(0, 1 - Math.abs(d) / (R * .5)); v.multiplyScalar(k); }), mat: M({ ...lt(), color: '#a98d6a', roughness: .85, clearcoat: 0 }) };
-    case 'karpuz': { const [d, l] = C(['#1c4a22', '#86a94c']); return { geo: dent(S(), (v) => { v.y *= 1.06; }), mat: M({ ...globe((v, g, p, t) => { const s = Math.sin(p * 10 + (g - .5) * 7 + Math.sin(t * 9) * .4), k = step(-.25, .25, s); return [d.map((q, i) => mix(q, l[i], k)), .6]; }, 55), roughness: .3, clearcoat: .6, clearcoatRoughness: .2 }) }; }
-    case 'corap': { const [w, r, n] = C(['#d8d4c8', '#a8322a', '#39465e']); return { geo: dent(S(), (v) => { const a = Math.atan2(v.z, v.x); v.multiplyScalar(1 + Math.sin(a * 3 + v.y / R * 4) * .035 + Math.sin(a * 5 - v.y / R * 7) * .02); }), mat: M({ ...globe((v, g, p, t) => { const q = t + Math.sin(p) * .35 + Math.sin(p * 2 + 1) * .12, s = Math.floor(q * 5.5), knit = .5 + .5 * Math.sin(p * 90) * Math.sin(t * 70 + Math.abs(Math.sin(p * 45)) * 2), fold = Math.min(1, Math.abs(Math.sin(q * 2.75)) * 5); return [[w, r, w, n][((s % 4) + 4) % 4].map((c) => c * (.72 + knit * .28) * (.6 + fold * .4)), knit * .6 + fold * .4]; }, 56), bumpScale: 2, roughness: .95, clearcoat: 0 }) }; }
     case 'voleybol': { const l = C(['#f0c22e', '#f4f1e8', '#1f4f9c']); return { geo: S(), mat: M({ ...globe((v) => { const a = v.map(Math.abs), m = a.indexOf(Math.max(...a)), q = v[(m + 1) % 3] / a[m], z = Math.abs(v[(m + 2) % 3] / a[m]), k = Math.min(2, Math.floor((q + 1) * 1.5)), f = (q + 1) * 1.5, e = Math.min(Math.abs(f - Math.round(f)) * .66, 1 - z); return [l[k], e < .03 ? .1 : .8]; }, 57), roughness: .5, clearcoat: .2 }) }; }
     case 'altin': return { geo: S(), mat: M({ bumpMap: lt().bumpMap, map: globe(() => [[255, 206, 98], .5], 58).map, metalness: 1, roughness: .2, clearcoat: .5, clearcoatRoughness: .1, envMapIntensity: 2.2 }) };
     default: return { geo: S(), mat: M({ ...lt() }) };

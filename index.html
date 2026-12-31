@@ -121,8 +121,9 @@ input::placeholder{color:#b7abbd}input:focus{outline:none;border-color:#fff}
 h1.ad{font-size:clamp(48px,14vw,96px);text-wrap:balance}
 @media(min-width:760px){.dolap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}}
 #menu,#over{gap:12px;padding-top:140px}
+#best{display:flex;align-items:baseline;justify-content:center;gap:12px;text-shadow:0 1px 10px rgba(0,0,0,.7)}#best[hidden]{display:none}#best b{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}#best span{font-size:18px;font-weight:600;color:#f2c14e}#best span:empty{display:none}
 #menu .go,#over .go{width:min(420px,100%);min-height:68px;font-size:32px;border-radius:12px;padding:4px 24px 6px}
-#balls.yazi{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#balls.az{color:#ff5a45}
+#balls.yazi{font-size:30px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#balls .iz{display:flex;gap:4px;margin-top:6px;justify-content:flex-end}#balls .iz i{width:9px;height:9px}#balls .iz .gol{background:#5fd068}#balls .iz .yok{background:#ff5a45}#balls.az{color:#ff5a45}
 .modlar{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(420px,100%)}
 .modlar button{display:grid;gap:1px;min-height:60px;padding:8px 6px 9px;border-radius:12px;background:rgba(20,12,22,.72);line-height:1.1}.modlar button:hover{background:rgba(70,48,72,.85)}
 .modlar b{font-size:21px;font-weight:800}.modlar span{font-size:16px;color:#d9d0dc}
@@ -159,7 +160,7 @@ nav button:hover{background:rgba(70,48,72,.85)}nav svg{width:26px;height:26px;fi
 <div id="toast" role="status" aria-live="polite"></div>
 <section id="menu">
   <h1 class="kesik" aria-label="Topu Keserim"><span aria-hidden="true">TOPU<br>KESERİM</span><span aria-hidden="true">TOPU<br>KESERİM</span></h1>
-  <p id="best"></p>
+  <div id="best" hidden><b></b><span></span></div>
   <p id="info" role="status"></p>
   <div id="load" role="status" aria-label="Yükleniyor"><div class="track"><i id="fillLoad" style="transform:scaleX(0)"></i></div></div>
   <button class="go" id="play" hidden>Oyna</button>
@@ -290,12 +291,7 @@ window.SIM=(()=>{
   const DERI={hiz:1,dik:1,agir:1,falso:1,hava:0,sek:.66,duvar:.8,yor:1,sal:0,tempo:5},BALLS=Object.fromEntries(Object.entries({
     deri:{},
     plastik:{hiz:1.02,dik:.86,agir:.78,falso:1.3,hava:.9,sek:.78,duvar:.9,sal:3.2,tempo:5.2},
-    gazete:{hiz:1.04,dik:.94,agir:.9,falso:.95,hava:1.1,sek:.25,duvar:.45,yor:.7},
     basket:{hiz:.97,dik:1.02,agir:1.06,falso:.88,sek:.9,duvar:1},
-    patlak:{hiz:1,agir:1.02,falso:.92,hava:.5,sek:.08,duvar:.35,sal:4.2,tempo:3.4,yor:.75},
-    karpuz:{hiz:1.14,dik:1.07,agir:1.2,falso:.86,sek:.3,duvar:.5,yor:.85},
-    corap:{hiz:.95,dik:.96,agir:.94,falso:1.12,hava:.3,sek:.15,duvar:.3,yor:.55},
-    kutu:{hiz:1.12,agir:1.05,falso:.9,sek:.5,duvar:.75,sal:6,tempo:8.5},
     voleybol:{hiz:1,dik:.9,agir:.84,falso:1.16,hava:.4,sek:.74,duvar:.88,yor:.85},
     altin:{hiz:1.08,dik:1.03,agir:1.05,falso:1.22,sek:.7,duvar:.92,yor:.7}
   }).map(([k,v])=>[k,{...DERI,...v}]));

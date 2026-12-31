@@ -12,9 +12,9 @@ const FONT = '"Saira Condensed","Arial Narrow",sans-serif';
 export const PLACES = { sokak: 'Bizim sokak', okul: 'Okul bahçesi', yagmur: 'Yağmurlu sokak', hali: 'Halı saha' };
 // lamp: sokak lambası [renk, güç, yükseklik], flood: kapı ışığı, key: ay ya da güneş
 const MOOD = {
-  sokak: { sky: 0, fog: ['#33263a', .0125], hemi: ['#7f86b8', '#3a2a22', .75], key: ['#9fb0e8', .8], lamp: ['#ffb163', 230, 5.6], flood: ['#ffe2b8', 95], glass: 1.15, env: .85, exp: 1.4 },
+  sokak: { sky: 0, fog: ['#c98f78', .0085], hemi: ['#b9c4e4', '#8a6a55', 2.3], key: ['#ffc08c', 4.2], lamp: ['#ffb163', 70, 5.6], flood: ['#ffe2b8', 45], glass: .7, env: 1.15, exp: 1.2 },
   okul: { sky: 1, fog: ['#d9b896', .0075], hemi: ['#bcd0ee', '#8a7358', 1.25], key: ['#ffd9a0', 3.1], lamp: ['#ffb163', 0, 5.6], flood: ['#ffe2b8', 14], glass: .22, env: .62, exp: .92 },
-  yagmur: { sky: 2, fog: ['#161a26', .021], hemi: ['#6f7fae', '#1c1d26', .62], key: ['#8fa4d8', .55], lamp: ['#ffa550', 250, 5.6], flood: ['#ffe2b8', 105], glass: 1.25, env: .8, exp: 1.45 },
+  yagmur: { sky: 2, fog: ['#161a26', .021], hemi: ['#7f92c4', '#2a2c3a', 1.1], key: ['#8fa4d8', .55], lamp: ['#ffc48c', 150, 5.6], flood: ['#ffe2b8', 95], glass: 1.1, env: 1.0, exp: 1.5 },
   hali: { sky: 3, fog: ['#10151d', .009], hemi: ['#a9bcd8', '#2c4a30', 1.0], key: ['#dfe9ff', 1.3], lamp: ['#e9f1ff', 330, 8.6], flood: ['#eef4ff', 90], glass: 1.0, env: .8, exp: 1.2 },
 };
 
@@ -30,7 +30,7 @@ export function venues(scene, S, SIM, low) {
   const frameGoal = (col, band, dep) => {
     const g = new THREE.Group(), [c, x] = canvas(16, 256); x.fillStyle = col; x.fillRect(0, 0, 16, 256); if (band) { x.fillStyle = band; for (let i = 0; i < 4; i++) x.fillRect(0, i * 64, 16, 32); }
     const mt = (l) => std({ map: tex(c, 1, l / 1.6), roughness: .4, emissive: col, emissiveIntensity: .06 }), rad = band ? .065 : .06, post = (x, y, l, rz) => { const o = mesh(g, band ? new THREE.BoxGeometry(rad * 2, l, rad * 2) : new THREE.CylinderGeometry(rad, rad, l, 14), mt(l), x, y, -.2); o.rotation.z = rz; };
-    for (const s of [-1, 1]) post(s * 2.56, 1.25, 2.5, 0); post(0, 2.56, 5.22, Math.PI / 2); const w = '#f2f4ee', low = Math.hypot(dep * .45, 2.5), bk = mesh(g, new THREE.PlaneGeometry(5.1, low), net(5.1, low, w), 0, 1.25, -.2 + dep * .775, false); bk.rotation.x = -Math.atan2(dep * .45, 2.5);
+    for (const s of [-1, 1]) post(s * 2.56, 1.25, 2.5, 0); post(0, 2.56, 5.22, Math.PI / 2); const w = '#f2f4ee', low = Math.hypot(dep * .45, 2.5), bk = g.ag = mesh(g, new THREE.PlaneGeometry(5.1, low, 22, 12), net(5.1, low, w), 0, 1.25, -.2 + dep * .775, false); bk.rotation.x = -Math.atan2(dep * .45, 2.5); bk.home = bk.geometry.attributes.position.array.slice(); bk.yari = low / 2 + .02;
     const top = mesh(g, new THREE.PlaneGeometry(5.1, dep * .55), net(5.1, dep * .55, w), 0, 2.5, -.2 + dep * .275, false); top.rotation.x = Math.PI / 2; for (const s of [-1, 1]) { const q = mesh(g, new THREE.PlaneGeometry(dep, 2.5), net(dep, 2.5, w), s * 2.55, 1.25, -.2 + dep / 2, false); q.rotation.y = Math.PI / 2; } g.visible = false; return g;
   };
   /* ---------- Okul bahçesi ---------- */
@@ -48,8 +48,10 @@ export function venues(scene, S, SIM, low) {
     mesh(g, new THREE.BoxGeometry(24, 1.6, .3), cream, 0, .8, -19); mesh(g, new THREE.BoxGeometry(24, .3, .33), blue, 0, .15, -19);
     // Ağaçlar
     const trunk = [], crown = [], lit = [], put = (l, q, x, y, z) => { q.translate(x, y, z); l.push(q); };
-    for (const s of [-1, 1]) for (let z = -16; z < 40; z += 6.4) { const x = s * (6.5 + r() * 1.2), w = z + r() * 2, h = 2.4 + r() * .7; put(trunk, new THREE.CylinderGeometry(.1, .17, h, 8), x, h / 2, w); for (let k = 0; k < 11; k++) { const q = new THREE.SphereGeometry(.55 + r() * .5, z < -4 || z > 20 ? 10 : 15, z < -4 || z > 20 ? 7 : 11), p = q.attributes.position, e = r() * 9; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), n = 1 + .15 * Math.sin(a * 11 + e) * Math.sin(b * 13 + e) * Math.sin(c * 12 + e) + .10 * Math.sin(c * 23 + a * 19) * Math.sin(b * 21 + e); p.setXYZ(i, a * n, b * n * .85, c * n); } q.computeVertexNormals(); put(k % 3 ? crown : lit, q, x + (r() - .5) * 2, h + .5 + (r() - .3) * 1.5, w + (r() - .5) * 2); } }
-    merged(g, trunk, std({ color: '#5b4330', roughness: 1 })); merged(g, crown, std({ color: '#4b6b2c', roughness: .95 })); merged(g, lit, std({ color: '#7d8f38', roughness: .95 }));
+    for (const s of [-1, 1]) for (let z = -16; z < 40; z += 6.4) { const x = s * (6.5 + r() * 1.2), w = z + r() * 2, h = 2.4 + r() * .7; put(trunk, new THREE.CylinderGeometry(.1, .17, h, 8), x, h / 2, w); for (let k = 0; k < 11; k++) { const q = new THREE.SphereGeometry(.55 + r() * .5, z < -4 || z > 20 ? 10 : 15, z < -4 || z > 20 ? 7 : 11), p = q.attributes.position, e = r() * 9; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), n = 1 + .10 * Math.sin(a * 11 + e) * Math.sin(b * 13 + e) * Math.sin(c * 12 + e) + .10 * Math.sin(c * 23 + a * 19) * Math.sin(b * 21 + e); p.setXYZ(i, a * n, b * n * .85, c * n); } q.computeVertexNormals(); put(k % 3 ? crown : lit, q, x + (r() - .5) * 2, h + .5 + (r() - .3) * 1.5, w + (r() - .5) * 2); } }
+    merged(g, trunk, std({ color: '#5b4330', roughness: 1 })); 
+    const [lc, lx] = canvas(256); for (let i = 0; i < 1500; i++) { lx.save(); lx.translate(r() * 256, r() * 256); lx.rotate(r() * 6.3); const v = 120 + i / 1500 * 110 + r() * 25; lx.fillStyle = `rgb(${v},${v},${v * .9})`; lx.beginPath(); lx.ellipse(0, 0, 8 + r() * 4, 3.5 + r() * 1.5, 0, 0, 7); lx.fill(); lx.restore(); }
+    const leafy = (c) => { const t = tex(lc, 3, 2); return std({ color: c, map: t, alphaTest: .5, side: THREE.DoubleSide, roughness: .9 }); }; merged(g, crown, leafy('#6f9440')); merged(g, lit, leafy('#a3b554'));
     // Basket potası: sevinçlerin arkasında görünür
     { const h = new THREE.Group(); mesh(h, new THREE.CylinderGeometry(.07, .08, 3.4, 10), M.steel, 0, 1.7, 0); mesh(h, new THREE.BoxGeometry(1.5, 1, .05), M.frame, 0, 3.3, .35); const k = mesh(h, new THREE.TorusGeometry(.23, .016, 8, 24), std({ color: '#d1451f' }), 0, 2.98, .64); k.rotation.x = Math.PI / 2; mesh(h, new THREE.BoxGeometry(.5, .36, .056), std({ color: '#c0402a' }), 0, 3.12, .352); h.position.set(1.8, 0, -11); g.add(h); }
     // Okul binasının kanatları ve bayrak direği garaj cephesiyle birlikte ileri geri kayar
