@@ -559,7 +559,7 @@ const kizSes = () => cinsi(vuran()) === 'kiz' ? '-k' : '';
 // Atış öncesi ve sonrası ne söyleneceği. Söz yalnız sahada olanı anlatır
 let kacan = 0, dizi = 0, bekledi = false;
 function sozOnce(n, mek, sur, yeni) {
-  bekledi = false; const r = Math.random(), k = []; if (n === 0 && atis === 0) k.push(mod === 'sure' ? 'sure' : onluk() ? 'onluk' : 'basla'); else if (sur) k.push(sur === 'poyraz' ? 'ruzgar' : sur); else if (!mod && !duo && lives === 1) k.push('son'); else if (yeni && mek !== 'sokak') k.push(mek); else if (r > (mod === 'sure' ? .25 : .6)) return; else k.push(any(['hazir', 'laf', 'laf', ...(L.kids.length ? ['baraj'] : ['hazir']), ...(L.target.swing ? ['lastik', 'lastik'] : []), ...(L.D < 20 ? ['yakin'] : L.D > 27 ? ['uzak', 'uzak'] : []), ...(L.yer === 'sag' || L.yer === 'sol' ? ['yan'] : []), ...(dizi > 2 ? ['seride', 'seride'] : [])]));
+  bekledi = false; const r = Math.random(), k = [], ozel = mek && mek !== 'sokak'; if (n === 0 && atis === 0) k.push(mod === 'sure' ? 'sure' : onluk() ? 'onluk' : ozel && r < .5 ? mek : 'basla'); else if (sur) k.push(sur === 'poyraz' ? 'ruzgar' : sur); else if (!mod && !duo && lives === 1) k.push('son'); else if (yeni && mek !== 'sokak') k.push(mek); else if (r > (mod === 'sure' ? .25 : .6)) return; else k.push(any(['hazir', 'laf', 'laf', ...(ozel ? [mek, mek] : []), ...(L.kids.length ? ['baraj'] : ['hazir']), ...(L.target.swing ? ['lastik', 'lastik'] : []), ...(L.D < 20 ? ['yakin'] : L.D > 27 ? ['uzak', 'uzak'] : []), ...(L.yer === 'sag' || L.yer === 'sol' ? ['yan'] : []), ...(dizi > 2 ? ['seride', 'seride'] : [])]));
   const l = soz(k, mod === 'sure', yaziSes); if (l) altyazi(l, .5);
 }
 function sozSonra(s, geri, rows = []) {
