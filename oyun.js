@@ -53,9 +53,9 @@ function sozCal(k, g, at, tiz) {
   s.buffer = b; f.type = 'lowpass'; f.frequency.value = tiz; v.gain.value = g; s.connect(f).connect(v).connect(out); suren.push(x); s.onended = () => { v.disconnect(); suren = suren.filter((o) => o !== x); }; s.start(ac.currentTime + at, bas, sure + .06); return sure;
 }
 // Seslendirilmiş söz. Süren sözün bitmesini bekler; sözün bitmesine kaç saniye kaldığını verir, çalmadıysa 0
-let sozBit = 0; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi', 'laf-teyze-1', 'laf-teyze-2', 'laf-teyze-3', 'cevap-teyze-1', 'cevap-teyze-2', 'laf-yagmur', 'anne'], konusuyor = () => !!ac && sozBit - ac.currentTime > .15;
-function konus(k, at = 0) { if (!ac || mute || !sozKayit(k) || mod === 'sure' && mode !== 'aim') return 0; const t = Math.max(at, sozBit - ac.currentTime + .1), d = sozCal(k, .8, t, TEYZE.includes(k) ? 6500 : 12000); sozBit = ac.currentTime + t + d; return t + d; }
-function sozSus() { for (const { s, v } of suren) { const n = ac.currentTime; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; }
+let sozBit = 0, sonSoz = ''; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi', 'laf-teyze-1', 'laf-teyze-2', 'laf-teyze-3', 'cevap-teyze-1', 'cevap-teyze-2', 'laf-yagmur', 'anne'], konusuyor = () => !!ac && sozBit - ac.currentTime > .15;
+function konus(k, at = 0) { if (!ac || mute || !sozKayit(k) || mod === 'sure' && mode !== 'aim') return 0; const t = Math.max(at, sozBit - ac.currentTime + .1), d = sozCal(k, .8, t, TEYZE.includes(k) ? 6500 : 12000); sozBit = ac.currentTime + t + d; sonSoz = k; return t + d; }
+function sozSus() { for (const { s, v } of suren) { const n = ac.currentTime; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; sonSoz = ''; }
 const knock = (k, p = 1) => play(cur(), k, p);
 // Yağmur ve poyraz: tek gürültü kaynağı, yere ve atışa göre açılır
 let amb = null;
@@ -573,7 +573,7 @@ function sozSonra(s, geri, rows = []) {
   if (gol && mod !== 'sure') { const ters = Math.abs(s.x) > .5 && Math.abs(s.k.s) > .5 && s.x * s.k.s < 0; if (ters && Math.random() < .75) { konus('ters' + kizSes(), .15); return altyazi([[kizSes() ? KAR[vuran()][0] : 'Abi', 'Kaleci nereye uçtun, top öbür tarafta!']]); } if (!izle() && Math.random() < .25) { konus('golbe' + kizSes(), .05); return altyazi([[kizSes() ? KAR[vuran()][0] : 'Abi', 'Gol be, gol!']]); } }
   // Arada sahadakiler de konuşur
   { const l = KLAF[(duo?.oda ? duo.kit[duo.k % 2] : duo ? {} : opt).kar]; if (l && Math.random() < .3) return altyazi([['Arkadaş', any(l[gol ? 'gol' : 'kacti'])]]); }
-  if (r > .72 && q && mod !== 'sure') { konus(q[0], .05); return altyazi([[kim, q[1]]]); }
+  if (r > .72 && q && mod !== 'sure') { if (sonSoz !== q[0]) konus(q[0], .05); return altyazi([[kim, q[1]]]); }
   const l = soz(k, mod === 'sure' || gol && !rec.nice, yaziSes); if (l) altyazi(l);
 }
 function shout(key, text, i) {
