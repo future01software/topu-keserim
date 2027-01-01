@@ -8,7 +8,7 @@ const sm = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
 export const LAF = {
   baraj: [['laf-baraj-1', 'Vur da görelim, topçu!'], ['laf-baraj-2', 'Bacak aranı kapat lan!'], ['laf-baraj-3', 'Bu buradan atamaz, rahat olun.'], ['laf-baraj-4', 'Yüzüme gelirse eve gidiyorum!']],
   kaleci: [['laf-kaleci-1', 'Gel gel, ellerim ısınsın!'], ['laf-kaleci-2', 'Nereye atacağını biliyorum!'], ['laf-kaleci-3', 'Bugün gol yok, dağılın!']],
-  teyze: [['laf-teyze-1', 'Camıma gelirse topu keserim!'], ['laf-teyze-2', 'Oğlum terledin, üşüteceksin!'], ['laf-teyze-3', 'Bir tane daha at, eve gel!']],
+  teyze: [['laf-teyze-1', 'Camıma gelirse topu keserim!'], ['laf-teyze-2', 'Oğlum terledin, üşüteceksin!'], ['laf-teyze-3', 'Bir tane daha at, eve gel!'], ['yine', 'Yine mi siz!'], ['gidin', 'Gidin başka yerde oynayın!'], ['basim', 'Başım şişti sabahtan beri!']],
   cevap: { baraj: [['cevap-baraj-1', 'Aynen kardeşim, aynen!'], ['cevap-baraj-2', 'Konuşma da vur!']], kaleci: [['cevap-kaleci-1', 'Hepsini tutarım ben!'], ['cevap-kaleci-2', 'Atarsa gazozlar benden!']], teyze: [['cevap-teyze-1', 'Bağırmayın, bebek uyuyor!'], ['cevap-teyze-2', 'Hadi yemek soğuyor!']] },
   altin: [['baraj', ['laf-altin', 'Top altın lan, kaybetme!']]], abi: [['kaleci', ['laf-abi', 'Çekilin, kaleye abi geçti!']]], poyraz: [['baraj', ['laf-poyraz', 'Poyraz çıktı, topu alır götürür!']]],
   yagmur: [['teyze', ['laf-yagmur', 'Yağmurda top mu oynanır, içeri!']]], okul: [['kaleci', ['laf-okul', 'Zil çalmadan at şunu!']]], hali: [['baraj', ['laf-hali', 'Saat doluyor, para verdik!']]],

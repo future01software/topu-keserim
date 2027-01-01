@@ -27,4 +27,5 @@ ses/sokak.mp3: hepsi freesound.org, CC0; kesildi, uğultusu süzüldü, tek dosy
   Sevinç: Stevedrums, "Group_Yay_Cheer" (393402); Moulaythami, "Children Cheering Inside School" (640855); HowardV, "small crowd cheering" (264377); dr_skitz, "yay" (353923).
   Ah çekme: mrrap4food, "crowd oh disappointed" (619007); phmiller42, "aww" (124996).
   Köpek: ken788, "Dog_Barking" (386766); davidmenke, "FX_Dog Barking" (231762). Darbuka: qubodup, "Hesitant Clay Darbuka Drum Loop 120BPM" (853615).
+ses/konusma.mp3: ElevenLabs (elevenlabs.io) Voice Design ile üretildi, ücretsiz plan. Ticari kullanılamaz, başlıkta elevenlabs.io yazması gerekir. Kesildi, ses gücü eşitlendi.
 Sokak, top, kıyafet desenleri, yüzey dokuları ve öteki sesler kodla üretilir.
