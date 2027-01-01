@@ -53,7 +53,7 @@ function sozCal(k, g, at, tiz) {
   s.buffer = b; f.type = 'lowpass'; f.frequency.value = tiz; v.gain.value = g; s.connect(f).connect(v).connect(out); suren.push(x); s.onended = () => { v.disconnect(); suren = suren.filter((o) => o !== x); }; s.start(ac.currentTime + at, bas, sure + .06); return sure;
 }
 // Seslendirilmiş söz. Süren sözün bitmesini bekler; sözün bitmesine kaç saniye kaldığını verir, çalmadıysa 0
-let sozBit = 0, sonSoz = ''; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi', 'laf-teyze-1', 'laf-teyze-2', 'laf-teyze-3', 'cevap-teyze-1', 'cevap-teyze-2', 'laf-yagmur', 'anne'], konusuyor = () => !!ac && sozBit - ac.currentTime > .15;
+let sozBit = 0, sonSoz = ''; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi', 'laf-teyze-1', 'laf-teyze-2', 'laf-teyze-3', 'cevap-teyze-1', 'cevap-teyze-2', 'laf-yagmur', 'anne', 'kim-kirdi', 'keserim', 'nas-nas', 'babani-cagir', 'yeni-taktim', 'bu-saatte', 'kac-kere', 'iniyorum', 'parasini'], konusuyor = () => !!ac && sozBit - ac.currentTime > .15;
 function konus(k, at = 0) { if (!ac || mute || !sozKayit(k) || mod === 'sure' && mode !== 'aim') return 0; const t = Math.max(at, sozBit - ac.currentTime + .1), d = sozCal(k, .8, t, TEYZE.includes(k) ? 6500 : 12000); sozBit = ac.currentTime + t + d; sonSoz = k; return t + d; }
 function sozSus() { for (const { s, v } of suren) { const n = ac.currentTime; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; sonSoz = ''; }
 const knock = (k, p = 1) => play(cur(), k, p);
@@ -596,9 +596,9 @@ function shout(key, text, i) {
   } catch { /* okuma sesi yok */ }
 }
 function outrage(win) {
-  // Yalnız camı kırılan komşu çıkar, iki söz söyler. Çoğu zaman sesli konuşan teyzedir; sözü bitene kadar beklenir
-  const teyze = mod !== 'sure' && Math.random() < .7, one = teyze ? ['kimkirdi', 'Camı kim kırdı, çabuk söyleyin!'] : YELL[Math.random() < .5 ? 0 : 4], rest = YELL.filter((l) => l !== one), two = teyze ? ['vallahi', 'Topu bir daha burada görürsem vallahi keserim!'] : rest[Math.floor(Math.random() * rest.length)], e = document.createElement('p'); e.hidden = true; e.textContent = one[1];
-  $('talk').textContent = ''; anger = { t: 0, who: [{ w: win, at: .55, line: one, then: two, ara: teyze ? 1.95 : 2.5, kim: teyze ? 2 : 0, e, said: false }] }; $('talk').append(e);
+  // Yalnız camı kırılan komşu çıkar, iki söz söyler. Süreli oyun dışında teyzedir ve sesli konuşur; sözü bitene kadar beklenir
+  const sesli = mod !== 'sure', teyze = sesli && Math.random() < .35, one = teyze ? ['kimkirdi', 'Camı kim kırdı, çabuk söyleyin!'] : YELL[Math.random() < .5 ? 0 : 4], rest = YELL.filter((l) => l !== one), two = teyze ? ['vallahi', 'Topu bir daha burada görürsem vallahi keserim!'] : rest[Math.floor(Math.random() * rest.length)], e = document.createElement('p'); e.hidden = true; e.textContent = one[1];
+  $('talk').textContent = ''; anger = { t: 0, who: [{ w: win, at: .55, line: one, then: two, ara: sesli ? 1.95 : 2.5, kim: sesli ? 2 : 0, e, said: false }] }; $('talk').append(e);
 }
 // Laf atma: sırası gelen konuşur, çizerken ve vurunca susar
 function gossip(dt) {
