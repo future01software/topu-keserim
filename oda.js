@@ -5,7 +5,7 @@ import { temiz } from './sira.js';
 const U = 'wss://slgfoifofjnuolabkvnm.supabase.co/realtime/v1/websocket?apikey=sb_publishable_lJZ_Ay0nmbZmmCt4VeyQhA_kDnIm4aD&vsn=1.0.0';
 export const KOPUK = 6000, TERK = 30000;
 // faz: yok, ara (kapı çalınıyor), lobi, mac, son
-export const oda = { faz: 'yok', kod: '', rol: '', rakip: null, mac: 0, seed: 0, atis: [], bagli: false, sessiz: 0, sut: null, dal: null, hazir: -1 };
+export const oda = { faz: 'yok', kod: '', rol: '', rakip: null, mac: 0, seed: 0, atis: [], bagli: false, sessiz: 0, sut: null, dal: null, yer: null, hazir: -1 };
 // Atış iki adımdır: vuran şutu (sut) yollar, kaleci uçuşunu (dal) ve kesin sonucu (v) geri yollar
 let sutum = null, sonSut = 0, hazirim = -1;
 let w = null, id = '', karsi = '', ben = null, haber = () => {}, ref = 0, saat = 0, sonSes = 0, sonHal = 0, sonNabiz = 0, sonTik = 0, kuruldu = 0, gizli = 0, terk = 0;
@@ -32,6 +32,7 @@ const kisi = (p) => ({ ad: temiz(String(p?.ad || '')).trim() || 'Rakip', ust: ta
 function al(tur, m) {
   if (m.id === id || oda.faz === 'yok') return;
   if (tur === 'sut' || tur === 'dal') { if (m.id === karsi && m.mac === oda.mac && oda.faz === 'mac') { sonSes = Date.now(); if (oda[tur]?.k !== m.k) { oda[tur] = m; haber(tur); } } return; }
+  if (tur === 'yer') { if (m.id === karsi && m.mac === oda.mac) oda.yer = m; return; }
   if (tur === 'hz') { if (m.id === karsi && m.mac === oda.mac && m.k > oda.hazir) { oda.hazir = m.k; haber('hazir'); } return; }
   if (tur === 'v') { if (m.id === karsi && m.mac === oda.mac && m.k === oda.atis.length && oda.faz === 'mac') { sonSes = Date.now(); oda.atis.push(m); haber('vurus'); } return; }
   if (oda.rol === 'b') {
@@ -48,7 +49,7 @@ function al(tur, m) {
   if (m.mac !== oda.mac) return; if (Number.isInteger(m.hz) && m.hz > oda.hazir) { oda.hazir = m.hz; haber('hazir'); } if (m.terk === oda.mac && oda.faz === 'mac') { oda.faz = 'son'; return haber('kaybettin'); }
   for (let k = tam(m.n, 1e3); k < oda.atis.length; k++) if (oda.atis[k].id === id) yolla('v', oda.atis[k]);
 }
-function sifir() { oda.atis = []; oda.sut = oda.dal = sutum = null; oda.hazir = hazirim = -1; }
+function sifir() { oda.atis = []; oda.sut = oda.dal = oda.yer = sutum = null; oda.hazir = hazirim = -1; }
 function ayrildi() { const f = oda.faz; if (oda.rol === 'b') { karsi = ''; oda.rakip = null; if (f !== 'mac') { oda.faz = 'lobi'; return haber('gitti'); } oda.faz = 'son'; return haber('kazandin', 'cikti'); } if (f === 'mac') { oda.faz = 'son'; haber('kazandin', 'cikti'); } bitir('baskan'); }
 function tik() {
   const t = Date.now(), ara = t - sonTik; sonTik = t; if (document.hidden) gizli ||= t; else gizli = 0;
@@ -74,6 +75,8 @@ export function baslat() { if (oda.rol !== 'b' || !karsi || oda.faz === 'mac') r
 export function vur(v) { const m = { id, mac: oda.mac, k: oda.atis.length, ...v }; oda.atis.push(m); yolla('v', m); }
 export function sut(k, v) { sutum = { mac: oda.mac, k, ...v }; sonSut = Date.now(); yolla('sut', sutum); }
 export const dal = (k, v) => yolla('dal', { mac: oda.mac, k, ...v });
+// Kaleci çizgide yürürken bulunduğu yer
+export const yer = (k, x) => yolla('yer', { mac: oda.mac, k, x });
 // Sıradaki atış için sahada yerini aldı
 export function hazir(k) { hazirim = k; yolla('hz', { mac: oda.mac, k }); }
 export const macBitti = () => { if (oda.faz === 'mac') oda.faz = 'son'; };

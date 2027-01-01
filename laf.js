@@ -23,7 +23,7 @@ export function banter(c) {
   if (!a) { const w = any(who); a = [w, any(LAF[w].filter((l) => l[0] !== last))]; }
   // Barajın olmadığı yerde onun sözünü kaleci söyler
   if (a[0] === 'baraj' && !c.baraj) a = ['kaleci', a[1]];
-  last = a[1][0]; const o = [{ who: a[0], line: a[1], at: 0 }]; if (Math.random() < .55) { const w = any(who.filter((k) => k !== a[0])); o.push({ who: w, line: any(LAF.cevap[w]), at: 2.3 }); }
+  last = a[1][0]; const o = [{ who: a[0], line: a[1], at: 0 }]; const diger = who.filter((k) => k !== a[0]); if (diger.length && Math.random() < .55) { const w = any(diger); o.push({ who: w, line: any(LAF.cevap[w]), at: 2.3 }); }
   return o;
 }
 
