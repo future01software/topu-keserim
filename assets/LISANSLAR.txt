@@ -1,7 +1,11 @@
 Dış kaynaklar
 
-player-*.glb, keeper.glb, hair.glb, skin-*, hair-*, brow-*, eye, kit-ao:
-  MakeHuman gövdesi ve sistem varlıkları, CC0 1.0. https://github.com/makehumancommunity/makehuman
+kiz.glb, oglan.glb, kiz-*, oglan-*, goz:
+  Quaternius, "Universal Base Characters" (Standard), CC0 1.0. https://quaternius.com/packs/universalbasecharacters.html
+  Oyunun iskeletine çevrildi, giydirildi, dokuları küçültüldü. Şort, çorap, ayakkabı ve eldiven MakeHuman kıyafetinden uyarlandı.
+
+hair.glb, hair-*, kit-ao:
+  MakeHuman sistem varlıkları, CC0 1.0. https://github.com/makehumancommunity/makehuman
   Oyuna uyarlanmış hâlleri https://github.com/OguzcanOzdemir/9.15 deposundan alındı (public/assets).
   Bu projede dokular KTX2'den WebP'ye çevrildi.
 
