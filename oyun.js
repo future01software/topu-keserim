@@ -49,11 +49,11 @@ function play(k, g = 1, hiz = 1, at = 0) {
 // Uzun süren söz kaydı: sahne değişince kısılıp susar. tiz: geçen en tiz frekans
 let suren = [];
 function sozCal(k, g, at, tiz) {
-  const b = sozKayit(k); if (!b) return 0; const s = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(), x = { s, v };
-  s.buffer = b; f.type = 'lowpass'; f.frequency.value = tiz; v.gain.value = g; s.connect(f).connect(v).connect(out); suren.push(x); s.onended = () => { v.disconnect(); suren = suren.filter((o) => o !== x); }; s.start(ac.currentTime + at); return b.duration;
+  const z = sozKayit(k); if (!z) return 0; const [b, bas, sure] = z, s = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(), x = { s, v };
+  s.buffer = b; f.type = 'lowpass'; f.frequency.value = tiz; v.gain.value = g; s.connect(f).connect(v).connect(out); suren.push(x); s.onended = () => { v.disconnect(); suren = suren.filter((o) => o !== x); }; s.start(ac.currentTime + at, bas, sure + .06); return sure;
 }
 // Seslendirilmiş söz. Süren sözün bitmesini bekler; sözün bitmesine kaç saniye kaldığını verir, çalmadıysa 0
-let sozBit = 0; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi'];
+let sozBit = 0; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi', 'laf-teyze-1', 'laf-teyze-2', 'laf-teyze-3', 'cevap-teyze-1', 'cevap-teyze-2', 'laf-yagmur', 'anne'], konusuyor = () => !!ac && sozBit - ac.currentTime > .15;
 function konus(k, at = 0) { if (!ac || mute || !sozKayit(k) || mod === 'sure' && mode !== 'aim') return 0; const t = Math.max(at, sozBit - ac.currentTime + .1), d = sozCal(k, .8, t, TEYZE.includes(k) ? 6500 : 12000); sozBit = ac.currentTime + t + d; return t + d; }
 function sozSus() { for (const { s, v } of suren) { const n = ac.currentTime; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; }
 const knock = (k, p = 1) => play(cur(), k, p);
@@ -391,7 +391,7 @@ function finish() {
     const rows = SIM.points(S), has = (n) => rows.some((q) => q[0] === n), sum = rows.reduce((a, q) => a + q[1], 0) * combo; if (duo) { duo.s[duo.k % 2] += sum; duo.g[duo.k % 2]++; } else { score += sum; goals++; } if (has('Duvardan') && !izle()) task('basket', 1);
     const st = 1 + (S.tgt ? 1 : 0) + (has('Köşe') || has('Falso') || has('Duvardan') ? 1 : 0); if (!duo) stars += st; if (geri) $('ogut').textContent = 'İki hedef üst üste: bir hakkın geri geldi!'; rec.nice = mod !== 'sure' && (st === 3 || has('Şansa bak') || has('Direkten') || has('Barajın altından')); rec.high = has('Falso') || has('Duvardan'); say(S.tgt ? any(L.target.swing ? ['Lastikten!', 'İçinden geçti!'] : ['Tam on iki!', 'Hedef!']) : any(['Gol be!', 'Çaktı!', 'Oturdu!', 'Yapıştırdı!']), rows.map((q) => q[0] + ' ' + q[1]).join(' + ') + (combo > 1 ? ' ×' + combo : '')); starRow(st);
     sozSonra(S, geri, rows);
-  } else { sozSonra(S); if (!duo) { if (!mod) lives--; combo = 1; zincir = 0; } $('ogut').textContent = advice(S, rec.pre); if (tell?.e !== S.hit) { utter(S.hit); say(MISS[S.hit][0], ''); } }
+  } else { if (tell?.e !== S.hit) { utter(S.hit); say(MISS[S.hit][0], ''); } sozSonra(S); if (!duo) { if (!mod) lives--; combo = 1; zincir = 0; } $('ogut').textContent = advice(S, rec.pre); }
   if (duo?.oda) { const p = duo.k % 2, kurtar = S.hit === 'kaleci' && S.done !== 'gol'; if (kurtar) duo.s[1 - p] += 100; if (izle()) { $('ogut').textContent = ''; if (S.done === 'gol') say('Gol yedin', $('say').lastElementChild?.textContent || ''); else if (kurtar) { say('Kurtardın!', 'Kaleciye 100 puan'); [660, 880, 1175].forEach((f, i) => tone(f, .25, .1, 'triangle', f, i * .08)); } O.vur({ done: S.done, hit: S.hit || '', s: duo.s[p], g: duo.g[p], ks: duo.s[1 - p] }); } }
   // Söylenen söz yarım kalmasın
   if (ac && mod !== 'sure') wait = Math.max(wait, sozBit - ac.currentTime + .1);
@@ -550,7 +550,7 @@ function hushUp() { if (!reads) return; clearTimeout(speakT); try { if (speechSy
 let yazi = null; const SOYLEYEN = { zabita: 'Satıcı', anne: 'Anne', cayci: 'Çaycı' };
 function altyazi(l, at = 0) { yazi = l && { l: [...l], t: -at, son: 0 }; $('yorum').hidden = true; }
 function yorumla(dt) {
-  if (!yazi || paused) return; const e = $('yorum'); if (busy()) { altyazi(null); return; } yazi.t += dt; const gizli = (hb || !$('bar').hidden) && mode !== 'result'; if (yazi.t >= yazi.son) { const q = yazi.l.shift(); if (!q) { altyazi(null); return; } e.firstElementChild.textContent = q[0]; e.lastElementChild.textContent = q[1]; yazi.on = true; const k = gizli ? '' : yaziSes(...q), d = k ? konus(k) : 0; yazi.son = Math.max(0, yazi.t) + Math.max(1.3 + q[1].length * .045, d + .2); if (d && mode === 'result') wait = Math.max(wait, d + .1); }
+  if (!yazi || paused) return; const e = $('yorum'); if (busy()) { altyazi(null); return; } yazi.t += dt; const gizli = (hb || !$('bar').hidden) && mode !== 'result'; if (yazi.t >= yazi.son) { const q = yazi.l.shift(); if (!q) { altyazi(null); return; } e.firstElementChild.textContent = q[0]; e.lastElementChild.textContent = q[1]; yazi.on = true; const k = gizli || anger || mode === 'result' && konusuyor() ? '' : yaziSes(...q), d = k ? konus(k) : 0; yazi.son = Math.max(0, yazi.t) + Math.max(1.3 + q[1].length * .045, d + .2); if (d && mode === 'result') wait = Math.max(wait, d + .1); }
   e.hidden = !yazi.on || gizli;
 }
 // Şu an vuran oyuncunun karakteri
@@ -566,16 +566,20 @@ function sozSonra(s, geri, rows = []) {
   const has = (n) => rows.some((q) => q[0] === n), gol = s.done === 'gol', onceki = dizi, r = Math.random(), k = []; if (gol) { dizi++; kacan = 0; } else { kacan++; dizi = 0; }
   if (gol) { if (geri) k.push('can'); if (has('Barajın altından')) k.push('altindan'); if (has('Direkten')) k.push('direkgol'); if (s.tgt) k.push('hedef'); if (has('Köşe') && r < .7) k.push('kose'); if (has('Parmak ucundan') && r < .6) k.push('parmak'); if (dizi > 2 && r < .5) k.push('seri'); if (has('Abanma') && r < .4) k.push('sert'); k.push('gol'); }
   else { if (onceki > 2 && r < .7) k.push('bozuldu'); else if (kacan > 1 && r < .35) k.push('yine'); const w = SIM.DOOR_W + .55, h = SIM.DOOR_H + .55; k.push({ kaleci: 'kaleci', baraj: 'barajda', direk: 'direk', cam: 'cam', camasir: 'camasir', yavas: 'yavas', disari: 'dis', tel: 'dis' }[s.hit] || 'engel'); if ((s.hit === 'disari' || s.hit === 'tel') && Math.abs(pre.gx) < w && pre.gy < h) k.unshift('kil'); }
+  const q = tell?.e === (gol ? 'gol' : s.hit) ? tell.q : null, kim = gol ? 'Arkadaş' : { baraj: 'Baraj', kaleci: 'Kaleci', cart: 'Satıcı' }[s.hit] || 'Arkadaş';
+  // Sahadan biri zaten konuşuyorsa altta onun sözü yazar
+  if (!gol && q && konusuyor()) return altyazi([[kim, q[1]]]);
   // Seslendirilmiş gol sözleri: kaleci öbür yana uçtuysa onunla dalga geçilir
-  if (gol && mod !== 'sure') { const ters = Math.abs(s.x) > .5 && Math.abs(s.k.s) > .5 && s.x * s.k.s < 0; if (ters && Math.random() < .75) { konus('ters' + kizSes(), .15); return altyazi([[kizSes() ? KAR[vuran()][0] : 'Abi', 'Kaleci nereye uçtun, top öbür tarafta!']]); } if (!izle() && Math.random() < .45) { konus('golbe' + kizSes(), .05); return altyazi([[kizSes() ? KAR[vuran()][0] : 'Abi', 'Gol be, gol!']]); } }
+  if (gol && mod !== 'sure') { const ters = Math.abs(s.x) > .5 && Math.abs(s.k.s) > .5 && s.x * s.k.s < 0; if (ters && Math.random() < .75) { konus('ters' + kizSes(), .15); return altyazi([[kizSes() ? KAR[vuran()][0] : 'Abi', 'Kaleci nereye uçtun, top öbür tarafta!']]); } if (!izle() && Math.random() < .25) { konus('golbe' + kizSes(), .05); return altyazi([[kizSes() ? KAR[vuran()][0] : 'Abi', 'Gol be, gol!']]); } }
   // Arada sahadakiler de konuşur
   { const l = KLAF[(duo?.oda ? duo.kit[duo.k % 2] : duo ? {} : opt).kar]; if (l && Math.random() < .3) return altyazi([['Arkadaş', any(l[gol ? 'gol' : 'kacti'])]]); }
-  if (r > .72 && !(mod === 'sure')) { const q = tell?.e === (gol ? 'gol' : s.hit) ? tell.q[1] : null; if (q) return altyazi([[gol ? 'Arkadaş' : { baraj: 'Baraj', kaleci: 'Kaleci', cart: 'Satıcı' }[s.hit] || 'Arkadaş', q]]); }
+  if (r > .72 && q && mod !== 'sure') { konus(q[0], .05); return altyazi([[kim, q[1]]]); }
   const l = soz(k, mod === 'sure' || gol && !rec.nice, yaziSes); if (l) altyazi(l);
 }
 function shout(key, text, i) {
   if (SOYLEYEN[key]) altyazi([[SOYLEYEN[key], text]]);
-  if (konus(key)) return;
+  // Golde kimin konuşacağı sonuç belli olunca seçilir; kaçan topta ya sahadaki ya berber konuşur
+  if (!((mode === 'fly' || mode === 'result' && !cheer && !anger) && (key.startsWith('gol-') || Math.random() < .45)) && konus(key)) return;
   if (mute) return; for (const a of Object.values(clipsA)) if (i === 1 && !a.paused && !anger) a.pause(); if (clipsA[key]) { clipsA[key].currentTime = 0; clipsA[key].play().catch(() => {}); return; }
   if (!reads) return;
   try {
