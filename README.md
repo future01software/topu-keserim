@@ -12,4 +12,4 @@ Derleme adımı yoktur. Klasörü herhangi bir yerel sunucuyla aç:
 
 ## Kaynaklar
 
-Fikir [9.15](https://github.com/OguzcanOzdemir/9.15) oyunundan esinlenmiştir; oyun kodu bu projeye aittir. İnsan modelleri Quaternius (CC0), saç ve kıyafetler MakeHuman (CC0), hareketler CMU Motion Capture Database kaynaklıdır ve uyarlanmış hâlleri aynı depodan alınmıştır. Ayrıntı: [assets/LISANSLAR.txt](assets/LISANSLAR.txt).
+Fikir [9.15](https://github.com/OguzcanOzdemir/9.15) oyunundan esinlenmiştir; oyun kodu bu projeye aittir. İnsan modelleri Quaternius (CC0), saç ve kıyafetler MakeHuman (CC0), hareketler CMU Motion Capture Database kaynaklıdır, bazı sevinçler Quaternius (CC0) hareketleridir ve uyarlanmış hâlleri aynı depodan alınmıştır. Ayrıntı: [assets/LISANSLAR.txt](assets/LISANSLAR.txt).

@@ -46,6 +46,12 @@ async function lighten() {
 const SAC = { kisa: ['short02', 3.2], yana: ['short03', 1.7], daginik: ['short04', 3.2], gur: ['short01', 3.2], afro: ['afro01', 2.2], kut: ['bob02', 1.9], kuyruk: ['ponytail01', 1.7] }, manes = {};
 let grown = null;
 export const hairs = () => grown ||= Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/hair.glb').then((g) => { g.scene.updateMatrixWorld(true); g.scene.traverse((o) => { if (o.isSkinnedMesh) manes[o.name] = o; }); }), ...['afro01', 'bob02', 'ponytail01', 'short01', 'short02', 'short03', 'short04'].map((n) => new THREE.TextureLoader().loadAsync(`assets/hair-${n}.webp`).then((t) => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex['hair-' + n] = half(t, 512); }))]);
+// Sevinç hareketleri oyun açıldıktan sonra iner; kare hızı klibin kendinde yazar
+let moved = null;
+export const moves = () => moved ||= fetch('assets/hareket.bin').then((r) => { if (!r.ok) throw Error('hareket ' + r.status); return r.arrayBuffer(); }).then((b) => {
+  const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), d = new Int16Array(b, 4 + n); for (const [k, c] of Object.entries(h.clips)) clips[k] = { ...c, d };
+});
+export const has = (n) => !!clips[n];
 const touch = matchMedia('(pointer: coarse)').matches;
 
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), W = 3 + 22 * 4;
@@ -197,10 +203,10 @@ export class Person {
   }
   // Klibin verilen karesini duruşa yazar. w: önceki duruşla karışım. still: kök yerinde kalır
   pose(name, frame, { w = 1, still = false } = {}) {
-    const c = clips[name], f = Math.max(0, Math.min(c.frames - 1.001, frame)), a = (c.offset + Math.floor(f)) * W, b = a + (f + 1 < c.frames ? W : 0), t = f % 1, s = this.scale / 1000;
-    v1.fromArray(data, a).lerp(v2.fromArray(data, b), t).multiplyScalar(s); if (still) v1.x = v1.z = 0;
+    const c = clips[name], f = Math.max(0, Math.min(c.frames - 1.001, frame)), a = (c.offset + Math.floor(f)) * W, b = a + (f + 1 < c.frames ? W : 0), t = f % 1, s = this.scale / 1000, D = c.d || data;
+    v1.fromArray(D, a).lerp(v2.fromArray(D, b), t).multiplyScalar(s); if (still) v1.x = v1.z = 0;
     this.b.hips.position.lerp(v1, w);
-    for (let i = 0; i < 22; i++) { q1.fromArray(data, a + 3 + i * 4).normalize(); q2.fromArray(data, b + 3 + i * 4).normalize(); q1.slerp(q2, t); this.list[i].quaternion.slerp(q1, w); }
+    for (let i = 0; i < 22; i++) { q1.fromArray(D, a + 3 + i * 4).normalize(); q2.fromArray(D, b + 3 + i * 4).normalize(); q1.slerp(q2, t); this.list[i].quaternion.slerp(q1, w); }
     return this;
   }
   // Duruşu sağ sol aynalar: sağ ayakla vuran klip sol ayakla vurur. Kemiklerin dinlenme dönüşü sıfır olduğu için
@@ -210,7 +216,7 @@ export class Person {
     for (const o of this.list) { const n = o.name, e = n.slice(-1), t = e === 'L' && this.b[n.slice(0, -1) + 'R']; if (t) { q1.copy(o.quaternion); flip(o.quaternion.copy(t.quaternion)); flip(t.quaternion.copy(q1)); } else if (e !== 'R') flip(o.quaternion); }
     return this;
   }
-  loop(name, time, o) { return this.pose(name, (time * 60) % (clips[name].frames - 1), o); }
+  loop(name, time, o) { return this.pose(name, (time * (clips[name].fps || 60)) % (clips[name].frames - 1), o); }
   // Kemiği modele göre verilen yöne çevirir (kol ve bacak uzatmak için)
   aim(bone, child, x, y, z, w = 1) {
     const o = this.b[bone]; q1.identity(); for (let p = o.parent; p && p.isBone; p = p.parent) q1.premultiply(p.quaternion);
@@ -253,6 +259,8 @@ export class Person {
   // Avucun içi: elde duran eşyanın yeri (jp), elin dönüşü (jq)
   palm(S) { const H = this.b['hand' + S]; this.joint('hand' + S); kQ.multiply(H.quaternion); kP.add(palmAt(v1, S === 'L' ? 1 : -1).applyQuaternion(kQ)); return kP; }
   get jq() { return kQ; }
+  // Eşyayı sağ avuca takar: uzun kenarı parmaklar boyunca durur, yüzü avuca yaslanır
+  tut(o) { const y = new THREE.Vector3(-.1, -.68, .73).normalize(), z = new THREE.Vector3(.56, -.62, -.54).normalize(), x = y.clone().cross(z).normalize(); z.crossVectors(x, y); palmAt(o.position, -1); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); this.b.handR.add(o); }
   // s: yürünen yol (m), w: 0 durur 1 yürür. Basan ayak yerde kaymaz.
   walk(s, w) { const H = this.b.hips.position.y - .035 * w; this.hold(0, H + Math.cos(s / 1.3 * 12.566) * .016 * w, 0, qI.setFromEuler(kEu.set(.07 * w, 0, 0, 'YXZ'))); for (const [S, o, k] of [['L', 0, 1], ['R', .5, -1]]) { const f = (((s / 1.3 + o) % 1) + 1) % 1, a = f < .6 ? 0 : (f - .6) / .4, z = f < .6 ? .39 - f * 1.3 : -.39 + (a * a * (3 - 2 * a)) * .78; this.foot(S, k * .11, .088 + Math.sin(a * Math.PI) * .12 * w, z * w, 1, (f > .48 && f < .6 ? (f - .48) * 4 : a ? (.48 - a * .95) : 0) * w); } return this; }
   // Koşu: ayak basınca yerde kalır, havada diz öne çekilir

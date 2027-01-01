@@ -50,6 +50,15 @@ const GERCEK = { deri: ['vurus', 1, 9000, 1], plastik: ['vurus', 1.32, 12000, .8
 // boy: parçaların uzunluğu eşit değilse örnek sayıları
 async function al(f, yer, hz = HZ, boy) { const r = await fetch('ses/' + f); if (!r.ok) return; const d = new Int16Array(await r.arrayBuffer()), esit = d.length / yer.length; let o = 0; yer.forEach((k, i) => { const n = boy ? boy[i] : esit, b = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: hz }), c = b.getChannelData(0); for (let j = 0; j < n; j++) c[j] = d[o + j] / 32768; o += n; havuz[k].push(b); }); }
 export const indir = () => Promise.allSettled([al('vurus.bin', Array(5).fill('vurus')), al('carpma.bin', ['file', 'kapi', 'kapi', 'kapi']), al('engel.bin', ['direk', 'tel', 'tel', 'tel', 'cam'], 32000, [32000, 19200, 19200, 19200, 56000])]);
+// Sokağın tepkileri tek bir mp3'te art arda durur: [ad, başlangıç, süre]. Yedeği yoktur; inene kadar sessiz kalır
+const SOKAK = [['sevin', .2, 1.5], ['sevin', 1.9, 3.2], ['sevin', 5.3, 3], ['sevin', 8.5, 3.2], ['ah', 11.9, 1.9], ['ah', 14, 1.75], ['kopek', 15.95, 1.15], ['kopek', 17.3, 1.45], ['darbuka', 18.95, 4]], sokak = {};
+export async function sokakIndir() {
+  const r = await fetch('ses/sokak.mp3'); if (!r.ok) return; const b = await r.arrayBuffer(), A = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const t = await new Promise((f, h) => { const p = new A(1, 1, 32000).decodeAudioData(b, f, h); p?.catch?.(() => {}); }), d = t.getChannelData(0);
+  for (const [k, a, s] of SOKAK) { const n = Math.round(s * t.sampleRate), o = Math.round(a * t.sampleRate), c = new AudioBuffer({ length: n, numberOfChannels: 1, sampleRate: t.sampleRate }); c.copyToChannel(d.subarray(o, o + n), 0); (sokak[k] ||= []).push(c); }
+}
+// Aynı kayıt üst üste gelmez
+export function tepki(k) { const l = sokak[k], n = l?.length; if (!n) return null; son[k] = n > 1 ? ((son[k] ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n : 0; return l[son[k]]; }
 // Çalınacak ses: kayıt indiyse içlerinden biri (birden çoksa aynısı üst üste gelmez), inmediyse hesaplanan
 export function sec(k) { const g = GERCEK[k], l = g && havuz[g[0]], n = l?.length; if (!n) return [kayit(k), 1, 15000, 1]; const i = son[g[0]] = n > 1 ? ((son[g[0]] ?? 0) + 1 + Math.floor(Math.random() * (n - 1))) % n : 0; return [l[i], ...g.slice(1)]; }
 export function kayit(k) { if (!hazir[k]) { const d = TARIF[k](), b = hazir[k] = new AudioBuffer({ length: d.length, numberOfChannels: 1, sampleRate: HZ }); b.copyToChannel(d, 0); } return hazir[k]; }

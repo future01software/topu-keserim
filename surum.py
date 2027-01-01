@@ -11,7 +11,7 @@ bos = re.sub(r'(assets/\w+\.glb)\?v=\w+', lambda m: m[1] + '?v=' + hashlib.sha25
 h = hashlib.sha256(bos.encode())
 for f in sorted(glob.glob('*.js')):
     h.update(open(f, 'rb').read())
-for f in sorted(glob.glob('assets/*')):
+for f in sorted(glob.glob('assets/*') + glob.glob('ses/*')):
     h.update(open(f, 'rb').read())
 yeni = 's' + h.hexdigest()[:9]
 open('index.html', 'w', encoding='utf8').write(bos.replace('SURUM', yeni))
