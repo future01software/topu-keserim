@@ -7,7 +7,7 @@ import { street, X } from './sokak.js';
 import { scenes } from './sevinc.js';
 import { venues, PLACES } from './mekan.js';
 import { banter, advice, crew } from './laf.js';
-import { TARIF, kayit, sec, indir, sozIndir, sozKayit, yaziSes } from './ses.js';
+import { TARIF, kayit, sec, indir, sozIndir, sozKayit, sozAc, yaziSes } from './ses.js';
 import { soz } from './yorum.js';
 import * as SR from './sira.js';
 import * as O from './oda.js';
@@ -49,13 +49,14 @@ function play(k, g = 1, hiz = 1, at = 0) {
 // Uzun süren söz kaydı: sahne değişince kısılıp susar. tiz: geçen en tiz frekans
 let suren = [];
 function sozCal(k, g, at, tiz) {
-  const z = sozKayit(k); if (!z) return 0; const [b, bas, sure] = z, s = ac.createBufferSource(), v = ac.createGain(), f = ac.createBiquadFilter(), x = { s, v };
-  s.buffer = b; f.type = 'lowpass'; f.frequency.value = tiz; v.gain.value = g; s.connect(f).connect(v).connect(out); suren.push(x); s.onended = () => { v.disconnect(); suren = suren.filter((o) => o !== x); }; s.start(ac.currentTime + at, bas, sure + .06); return sure;
+  const sure = sozKayit(k); if (!sure) return 0; const c = ac, s = c.createBufferSource(), v = c.createGain(), f = c.createBiquadFilter(), x = { s, v, dur: false }, n = c.currentTime + at, bit = () => { v.disconnect(); suren = suren.filter((o) => o !== x); };
+  f.type = 'lowpass'; f.frequency.value = tiz; v.gain.value = g; s.connect(f).connect(v).connect(out); suren.push(x); s.onended = bit;
+  sozAc(k).then(([b, bas, boy]) => { if (x.dur || c !== ac) return bit(); s.buffer = b; s.start(Math.max(n, c.currentTime), bas, boy); }).catch(bit); return sure;
 }
 // Seslendirilmiş söz. Süren sözün bitmesini bekler; sözün bitmesine kaç saniye kaldığını verir, çalmadıysa 0
 let sozBit = 0, sonSoz = ''; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi', 'laf-teyze-1', 'laf-teyze-2', 'laf-teyze-3', 'cevap-teyze-1', 'cevap-teyze-2', 'laf-yagmur', 'anne', 'kim-kirdi', 'keserim', 'nas-nas', 'babani-cagir', 'yeni-taktim', 'bu-saatte', 'kac-kere', 'iniyorum', 'parasini'], konusuyor = () => !!ac && sozBit - ac.currentTime > .15;
 function konus(k, at = 0) { if (!ac || mute || !sozKayit(k) || mod === 'sure' && mode !== 'aim') return 0; const t = Math.max(at, sozBit - ac.currentTime + .1), d = sozCal(k, .8, t, TEYZE.includes(k) ? 6500 : 12000); sozBit = ac.currentTime + t + d; sonSoz = k; return t + d; }
-function sozSus() { for (const { s, v } of suren) { const n = ac.currentTime; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; sonSoz = ''; }
+function sozSus() { for (const x of suren) { const { s, v } = x, n = ac.currentTime; x.dur = true; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; sonSoz = ''; }
 const knock = (k, p = 1) => play(cur(), k, p);
 // Yağmur ve poyraz: tek gürültü kaynağı, yere ve atışa göre açılır
 let amb = null;
