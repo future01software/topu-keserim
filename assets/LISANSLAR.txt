@@ -23,9 +23,5 @@ Three.js: MIT. Saira Condensed: SIL OFL 1.1.
 ses/vurus.bin: Joseph SARDIN, BigSoundBank.com, "Ball Kicked" (1044), CC0. Beş vuruşa bölündü.
 ses/carpma.bin: file, Luisa_Sanchez, "Soccer net", freesound.org/s/813410, CC0; kepenk, TicAshfield, "Splott - Metallic Shutter Hits", freesound.org/s/824522, CC0. Kesildi, uğultusu süzüldü.
 ses/engel.bin: direk, Anthousai, "hit - metallic - basketball hoop pipe 01", freesound.org/s/406490, CC0; tel örgü, jamesdrake89, "Tennis Ball Hits Metal Fence Hard", freesound.org/s/662261, CC0; cam, RangoAnimations, "window breaking", freesound.org/s/613879, CC0. Kesildi, uğultusu süzüldü.
-ses/sokak.mp3: hepsi freesound.org, CC0; kesildi, uğultusu süzüldü, tek dosyada birleştirildi.
-  Sevinç: Stevedrums, "Group_Yay_Cheer" (393402); Moulaythami, "Children Cheering Inside School" (640855); HowardV, "small crowd cheering" (264377); dr_skitz, "yay" (353923).
-  Ah çekme: mrrap4food, "crowd oh disappointed" (619007); phmiller42, "aww" (124996).
-  Köpek: ken788, "Dog_Barking" (386766); davidmenke, "FX_Dog Barking" (231762). Darbuka: qubodup, "Hesitant Clay Darbuka Drum Loop 120BPM" (853615).
 ses/konusma.mp3: ElevenLabs (elevenlabs.io) Voice Design ile üretildi, ücretsiz plan. Ticari kullanılamaz, başlıkta elevenlabs.io yazması gerekir. Kesildi, ses gücü eşitlendi.
 Sokak, top, kıyafet desenleri, yüzey dokuları ve öteki sesler kodla üretilir.
