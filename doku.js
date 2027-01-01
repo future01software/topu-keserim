@@ -186,12 +186,24 @@ export function kit(k, ao) {
   if (k.style === 'ekose') { R('rgba(0,0,0,.35)', .553, .03, .003, .37); for (let q = .06; q < .37; q += .05) { g.fillStyle = '#e8e0d0'; g.beginPath(); g.arc(.5545 * N, q * N, 4, 0, 7); g.fill(); } }
   if (k.style === 'baski') { g.save(); g.translate(.555 * N, .17 * N); g.globalAlpha = .75; g.fillStyle = k.trim; g.beginPath(); g.arc(0, 0, 58, 0, 7); g.fill(); g.fillStyle = k.shirt; for (let q = -40; q < 60; q += 17) g.fillRect(-60, q, 120, 4 + (q + 40) * .08); g.restore(); }
   for (const x of [.168, .555]) { g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 11; g.beginPath(); g.ellipse(x * N, .012 * N, .062 * N, (x < .3 ? .02 : .05) * N, 0, 0, Math.PI); g.stroke(); }
+  if (k.style === 'serit') for (const [x, y, w, h] of [[0, .13, .71, .055], [0, .195, .71, .012]]) R(k.trim, x, y, w, h);
+  if (k.style === 'batik') { g.save(); g.beginPath(); g.rect(0, 0, N, .4 * N); g.rect(.84 * N, .44 * N, .14 * N, .26 * N); g.clip(); g.lineWidth = 15; for (const [x, y] of [[.168, .2], [.555, .19], [.86, .2], [.91, .57]]) for (let a = 0; a < 5; a++) { g.strokeStyle = a % 2 ? '#f4ead8' : k.trim; g.globalAlpha = .62; g.beginPath(); for (let t = 0; t < 30; t++) { const d = t * 6.5, e = a * 1.257 + t * .13; g.lineTo(x * N + Math.cos(e) * d, y * N + Math.sin(e) * d); } g.stroke(); } g.restore(); }
+  const kamuflaj = (l, x, y, w, h) => { g.save(); g.beginPath(); g.rect(x * N, y * N, w * N, h * N); g.clip(); for (let i = 0; i < 1500 * w * h; i++) { g.fillStyle = l[i % l.length]; const a = (x + r() * w) * N, b = (y + r() * h) * N; g.beginPath(); for (let t = 0; t < 7; t++) { const e = t * .9, d = 12 + r() * 30; g.lineTo(a + Math.cos(e) * d * 1.5, b + Math.sin(e) * d); } g.fill(); } g.restore(); };
+  if (k.style === 'kamuflaj') for (const c of cloth) kamuflaj(['#3c4a2c', '#8a8458', '#2a3022'], ...c);
+  if (k.desen === 'kamuflaj') kamuflaj(['#4a4f58', '#9aa0a8', '#2c3038'], 0, .4, .84, .32);
   if (k.name) { g.save(); g.translate(.168 * N, .115 * N); g.font = '800 58px "Saira Condensed","Arial Narrow",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = 'rgba(20,14,18,.9)'; g.strokeText(k.name, 0, 0, 200); g.fillStyle = '#fff8e8'; g.fillText(k.name, 0, 0, 200); g.restore(); }
   // Yıkanmış kumaş: solukluk ve kırışık lekeleri
   for (let i = 0; i < 260; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.022)' : 'rgba(0,0,0,.028)'; g.beginPath(); g.ellipse(r() * N, r() * .72 * N, 12 + r() * 60, 5 + r() * 26, r() * 3, 0, 7); g.fill(); }
   // Baldır ten renginde, altta kısa çorap
   R(k.legs || k.skin, .34, .72, .34, .28); R(k.socks, .34, .925, .34, .075);
   R(k.shoes, 0, .72, .34, .28); R('#d9d5cb', .08, .72, .245, .078); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(.137 * N, (.86 + i * .012) * N); g.lineTo(.183 * N, (.866 + i * .012) * N); g.stroke(); }
+  // Renkli sporlar ve kramponlar: taban kenarı, yanda iki çizgi, burunda parlak bölüm. Ayakkabının açılımı 690 x 490 ölçüsünde çizilidir
+  if (k.taban) {
+    R(k.taban, .08, .72, .245, .078); g.save(); g.beginPath(); g.rect(0, .803 * N, .34 * N, .2 * N); g.clip(); g.translate(0, .72 * N); g.scale(.34 * N / 690, .28 * N / 490); g.lineJoin = 'round';
+    g.strokeStyle = k.serit; g.lineWidth = 15; for (const [a, b] of [[[150, 190], [212, 330]], [[184, 180], [236, 300]], [[500, 190], [438, 330]], [[466, 180], [414, 300]]]) { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+    g.fillStyle = k.serit; g.beginPath(); g.ellipse(322, 448, 88, 34, 0, 0, 7); g.fill(); g.strokeStyle = k.taban; g.lineWidth = 44; g.beginPath(); g.moveTo(62, 150); g.lineTo(130, 305); g.lineTo(205, 402); g.quadraticCurveTo(320, 535, 440, 402); g.lineTo(520, 275); g.lineTo(590, 138); g.stroke();
+    g.strokeStyle = k.serit; g.lineWidth = 6; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(292, 250 + i * 22); g.lineTo(354, 258 + i * 22); g.stroke(); } g.restore();
+  }
   if (k.terlik) { R(k.socks, 0, .80, .34, .2); R(k.shoes, 0, .855, .34, .06); R('#ffffff', 0, .872, .34, .006); R('#ffffff', 0, .888, .34, .006); }
   R(k.gloves || k.skin, .68, .72, .32, .28);
   g.globalCompositeOperation = 'multiply'; g.drawImage(ao, 0, 0, N, .72 * N, 0, 0, N, .72 * N);
