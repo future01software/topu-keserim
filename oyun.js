@@ -21,13 +21,15 @@ const cv = $('c'), fail = (t) => { $('info').textContent = t; $('play').hidden =
 let late = 0;
 // Sesin hoparlöre varması için geçen süre; kulaklıkta uzar
 const lag = () => clamp((ac?.outputLatency || 0) + (ac?.baseLatency || .01), .01, .3);
-let ac = null, mute = false, nb, out, hush = null, said = false, stuck = 0, heard = -1;
+let ac = null, mute = false, nb, out, kabin, bog, hush = null, said = false, stuck = 0, heard = -1;
 // Telefonda ses ancak parmak kalkarken açılır; sessize alma anahtarı da kısa sesleri keser. Bu yüzden her dokunuşta denenir.
 const wake = () => { try {
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* desteklenmiyor */ }
   // Çalıştığını söyleyip saati ilerlemeyen motor yenilenir
   if (ac && ac.currentTime === heard && ++stuck > 5) { ac.close().catch(() => {}); ac = null; } else if (ac && ac.currentTime !== heard) { stuck = 0; heard = ac.currentTime; }
-  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); stuck = 0; heard = -1; out = ac.createGain(); out.gain.value = 1.4; const c = ac.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 8; c.attack.value = .002; c.release.value = .15; out.connect(c).connect(ac.destination); }
+  if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); stuck = 0; heard = -1; out = ac.createGain(); out.gain.value = 1.4; const c = ac.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 8; c.attack.value = .002; c.release.value = .15; c.connect(ac.destination);
+    // out: efektler, söz sırasında kısılır ve ağır çekimde boğuklaşır. kabin: konuşmalar, ikisinden de etkilenmez
+    bog = ac.createBiquadFilter(); bog.type = 'lowpass'; bog.frequency.value = 2e4; bog.acik = true; out.connect(bog).connect(c); kabin = ac.createGain(); kabin.gain.value = 1.4; kabin.connect(c); }
   if (ac.state !== 'running' && !paused) { ac.resume().catch(() => {}); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(out); s.start(0); }
   if (!nb) { nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { ac = null; } };
 function quiet() {
@@ -50,13 +52,13 @@ function play(k, g = 1, hiz = 1, at = 0) {
 let suren = [];
 function sozCal(k, g, at, tiz) {
   const sure = sozKayit(k); if (!sure) return 0; const c = ac, s = c.createBufferSource(), v = c.createGain(), f = c.createBiquadFilter(), x = { s, v, dur: false }, n = c.currentTime + at, bit = () => { v.disconnect(); suren = suren.filter((o) => o !== x); };
-  f.type = 'lowpass'; f.frequency.value = tiz; v.gain.value = g; s.connect(f).connect(v).connect(out); suren.push(x); s.onended = bit;
-  sozAc(k).then(([b, bas, boy]) => { if (x.dur || c !== ac) return bit(); s.buffer = b; s.start(Math.max(n, c.currentTime), bas, boy); }).catch(bit); return sure;
+  f.type = 'lowpass'; f.frequency.value = tiz; v.gain.value = g; s.connect(f).connect(v).connect(kabin); suren.push(x); s.onended = bit;
+  sozAc(k).then(([b, bas, boy]) => { if (x.dur || c !== ac) return bit(); s.buffer = b; const t = Math.max(n, c.currentTime); s.start(t, bas, boy); out.gain.setTargetAtTime(.6, t, .06); out.gain.setTargetAtTime(1.4, t + sure, .2); }).catch(bit); return sure;
 }
 // Seslendirilmiş söz. Süren sözün bitmesini bekler; sözün bitmesine kaç saniye kaldığını verir, çalmadıysa 0
 let sozBit = 0, sonSoz = ''; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi', 'laf-teyze-1', 'laf-teyze-2', 'laf-teyze-3', 'cevap-teyze-1', 'cevap-teyze-2', 'laf-yagmur', 'anne', 'kim-kirdi', 'keserim', 'nas-nas', 'babani-cagir', 'yeni-taktim', 'bu-saatte', 'kac-kere', 'iniyorum', 'parasini'], konusuyor = () => !!ac && sozBit - ac.currentTime > .15;
 function konus(k, at = 0) { if (!ac || mute || !sozKayit(k) || mod === 'sure' && mode !== 'aim') return 0; const t = Math.max(at, sozBit - ac.currentTime + .1), d = sozCal(k, .8, t, TEYZE.includes(k) ? 6500 : 12000); sozBit = ac.currentTime + t + d; sonSoz = k; return t + d; }
-function sozSus() { for (const x of suren) { const { s, v } = x, n = ac.currentTime; x.dur = true; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; sonSoz = ''; }
+function sozSus() { if (ac && suren.length) { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(1.4, ac.currentTime, .1); } for (const x of suren) { const { s, v } = x, n = ac.currentTime; x.dur = true; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; sonSoz = ''; }
 const knock = (k, p = 1) => play(cur(), k, p);
 // Yağmur ve poyraz: tek gürültü kaynağı, yere ve atışa göre açılır
 let amb = null;
@@ -65,7 +67,13 @@ function ambient() {
   const on = !mute && mode !== 'menu' && mode !== 'over', rain = on && L.wet, wind = on && L.wind, n = ac.currentTime; amb.f.frequency.setTargetAtTime(rain ? 3400 : 420 + Math.sin(time * 1.3) * 160, n, .2); amb.f.Q.value = rain ? .4 : 1.6; amb.g.gain.setTargetAtTime(rain ? .05 : wind ? .22 + Math.sin(time * .9) * .08 : 0, n, .25);
 }
 let sekT = 0;
+// Ağır çekimde efektler boğuklaşır
+function bogla(v) { if (!ac || bog.acik === !v) return; bog.acik = !v; bog.frequency.setTargetAtTime(v ? 520 : 2e4, ac.currentTime, v ? .04 : .09); }
 const SND = {
+  // Vuruşa koşan ayaklar; koşu uzunsa bir adım fazla
+  adim() { const n = kosu > .4 ? 3 : 2; for (let i = 0; i < n; i++) { const t = kosu * (.06 + .78 * i / n); hiss(420 + i * 60, .07, .5, t, 'lowpass'); hiss(1900, .035, .1, t + .012); } },
+  // Peş peşe goller: her gol bir öncekinden tiz çınlar
+  dizi(n) { const f = 523 * 2 ** ([0, 4, 7, 12, 16, 19][Math.min(5, n - 2)] / 12); tone(f, .3, .1, 'triangle', f, .1); tone(f * 2, .2, .05, 'sine', f * 2, .1); },
   vur() { const h = pre.hiz; knock(.68 + h * .2, 1 - h * .06); }, direk() { play('direk', .7); },
   // Peş peşe seken top her seferinde ses çıkarmaz
   sek() { const n = time; if (n - sekT < .28) return; sekT = n; knock(.13, 1.12); }, duvar() { knock(.26, .92); },
@@ -259,7 +267,7 @@ function next(n) {
   const tip = calis() ? TUR[mod][0] : duo ? round > 3 ? 'penalti' : '' : !mod && !sur && n % 4 === 3 ? (n >> 2) % 2 ? 'kontrol' : 'penalti' : ''; if (ko) koKapa();
   // Elden ele: iki oyuncu aynı turda aynı dizilime vurur
   const S0gol = duo || S.done !== 'kacti'; L = SIM.level(n, seed, duo ? round : onluk() ? 0 : ++turn, mek, sur, tip); if (tip === 'kontrol') ko = { t: 0, q: [] }; if (duo?.oda) { L.insan = 3.2; L.reach = 1.6; } if (duo) clock = 3 + round; else if (onluk()) clock = 3 + n; keeper = L.sur === 'abi' ? abi : kal; kal.g.visible = keeper === kal; abi.g.visible = keeper === abi; skin(); dress(); S = SIM.shot(L, clock, cur(), pre); yerK = { x: 0, git: 0, son: 0, at: 0 }; setLevel(); if (S0gol) $('ogut').textContent = ''; aimAge = 0; if (n && !tip && donTip > 0 && !izle() && !$('ogut').textContent) { donTip--; try { localStorage.setItem('falso.don', donTip); } catch { /* depolama kapalı */ } $('ogut').textContent = 'Açını değiştir: topun uzağına bas, parmağını yana kaydır.'; } yon = yonS = 0; don = null; ambient(); padOn(true); trail = []; door = 0; mode = 'aim'; wait = acc = resT = 0; runT = 0; cheer = false; act = null; endGag(); if (held) held.visible = false; kicker.tilt.position.set(0, 0, 0); kicker.tilt.quaternion.identity(); kicker.body.position.set(0, 0, 0); for (const p of wall) { p.tilt.position.set(0, 0, 0); p.tilt.quaternion.identity(); p.body.position.set(0, 0, 0); } cam.set(X(L.x0), 2.3, -6.2); look.set(X(L.x0), 1.1, 6); ballSpin.identity(); hud();
-  const yeni = mek !== was || begun; begun = false; from = n === 0 ? 'Topa bas, köşeye doğru savur, bırak' : `${{ sag: 'Sağdan', sol: 'Soldan', yakin: 'Yakından', uzak: 'Uzaktan', orta: 'Ortadan' }[L.yer]}, ${Math.round(L.D)} metre`; if (tip) from = `${{ penalti: 'Penaltı', frikik: 'Frikik', kontrol: 'Top geliyor' }[tip]}, ${Math.round(L.D)} metre`;
+  const yeni = mek !== was || begun; begun = false; from = n === 0 ? 'Topa bas, köşeye savur, halka yeşilken bırak' : `${{ sag: 'Sağdan', sol: 'Soldan', yakin: 'Yakından', uzak: 'Uzaktan', orta: 'Ortadan' }[L.yer]}, ${Math.round(L.D)} metre`; if (tip) from = `${{ penalti: 'Penaltı', frikik: 'Frikik', kontrol: 'Top geliyor' }[tip]}, ${Math.round(L.D)} metre`;
   if (sur) { const [a, b] = { altin: ['Altın vuruş!', 'Bu topun puanı üç katı'], abi: ['Abi kalede!', 'Geçersen 150 puan fazladan'], poyraz: ['Poyraz!', `Topu ${L.wind > 0 ? 'sağa' : 'sola'} atacak. ${L.wind > 0 ? 'Sola' : 'Sağa'} nişan al, sert vur`] }[sur]; from = { altin: 'Altın vuruş', abi: 'Abi kalede', poyraz: `Rüzgâr ${L.wind > 0 ? 'sağa' : 'sola'}` }[sur] + ', ' + Math.round(L.D) + ' metre'; say(a, b); if (sur === 'altin') [880, 1175, 1568].forEach((f, i) => tone(f, .4, .1, 'triangle', f, i * .1)); } else if (tip === 'kontrol') say('Top geliyor!', 'Çember kapanınca dokun, iki kez'); else if (tip === 'penalti' && !mod) say('Penaltı!', '11 metre, yalnız sen ve kaleci'); else if (yeni && n) say(PLACES[mek], from); else say('', from);
   chat = tip === 'kontrol' ? [] : banter({ n, sur, mek, yeni, baraj: L.kids.length > 0, son: !duo && !mod && lives === 1, seri: !duo && combo > 2 }).map((c) => ({ ...c, at: c.at + (sur || yeni && n ? 2.5 : .9) }));
   // Ya mahalleli laf atar ya berber anlatır; ikisi birden okunmaz
@@ -382,12 +390,13 @@ function goMenu() { if (O.oda.faz !== 'yok') O.cik(); odaBit(); if (mod === 'lin
 function kick() { if (mode !== 'aim' || busy() || izle() && !duo.gel) return; kosu = RUN;
   // Şut kalecinin telefonuna ulaşsın diye vuranın koşusu uzundur; iki topun yolu böylece aynı ana denk gelir
   if (duo?.oda) { if (izle()) kosu = .26; else { if (O.oda.hazir < duo.k) { say('Bir saniye', `${duo.ad[1 - duo.ben]} kaleye geçiyor`); return false; } kosu = .64; duo.saat = clock + kosu; O.sut(duo.k, { clock: duo.saat, pre, yon, top: save.b }); } }
-  chat = []; $('talk').textContent = ''; mode = 'run'; runT = 0; hushUp(); sozSus(); altyazi(null); sent = []; tell = null; late = Math.max(0, kosu - lag()); SND.vur(); late = 0; padOn(false); say('', ''); $('ogut').textContent = ''; }
+  chat = []; $('talk').textContent = ''; mode = 'run'; runT = 0; hushUp(); sozSus(); altyazi(null); sent = []; tell = null; SND.adim(); late = Math.max(0, kosu - lag()); SND.vur(); late = 0; padOn(false); say('', ''); $('ogut').textContent = ''; }
 function finish() {
   // Kalecinin telefonundaki sonuç geçerlidir; iki tarayıcının hesabı kıl payı ayrılırsa ona uyulur
   if (duo?.oda && !izle() && O.oda.atis[duo.k]) { const g = ac1(O.oda.atis[duo.k]); if (S.done !== g.done) { S.done = g.done; S.end ??= { x: S.x, y: S.y, vx: 0 }; if (S.done !== 'gol') S.hit = g.hit in MISS ? g.hit : 'kaleci'; } }
   mode = 'result'; resT = 0; aimT = 0; $('bar').hidden = true; atis++; izler.push(S.done === 'gol'); wait = mod === 'sure' ? (S.done === 'gol' ? .72 : S.hit === 'cam' ? 1.1 : .8) : S.done === 'gol' ? SEV + 2.9 : S.hit === 'cam' ? (anger?.who[0].kim ? 5.2 : 3.8) : 1.7; let geri = false;
   if (S.done === 'gol') {
+    { let n = 0; while (izler[izler.length - 1 - n]) n++; if (!duo && n > 1) SND.dizi(n); }
     if (S.tgt) { if (!duo) combo = Math.min(5, combo + 1); if (!duo && !mod && ++zincir % 2 === 0 && lives < 3) { lives++; geri = true; } if (L.target.swing && !izle()) task('voleybol', 1); if (!duo) task('altin', combo); }
     const rows = SIM.points(S), has = (n) => rows.some((q) => q[0] === n), sum = rows.reduce((a, q) => a + q[1], 0) * combo; if (duo) { duo.s[duo.k % 2] += sum; duo.g[duo.k % 2]++; } else { score += sum; goals++; } if (has('Duvardan') && !izle()) task('basket', 1);
     const st = 1 + (S.tgt ? 1 : 0) + (has('Köşe') || has('Falso') || has('Duvardan') ? 1 : 0); if (!duo) stars += st; if (geri) $('ogut').textContent = 'İki hedef üst üste: bir hakkın geri geldi!'; rec.nice = mod !== 'sure' && (st === 3 || has('Şansa bak') || has('Direkten') || has('Barajın altından')); rec.high = has('Falso') || has('Duvardan'); say(S.tgt ? any(L.target.swing ? ['Lastikten!', 'İçinden geçti!'] : ['Tam on iki!', 'Hedef!']) : any(['Gol be!', 'Çaktı!', 'Oturdu!', 'Yapıştırdı!']), rows.map((q) => q[0] + ' ' + q[1]).join(' + ') + (combo > 1 ? ' ×' + combo : '')); starRow(st);
@@ -510,7 +519,7 @@ function koKapa() { ko = null; $('halka').hidden = true; kicker.tilt.position.se
 function koAkis(dt) {
   if (!ko) return; if (mode !== 'aim') return koKapa(); if (busy() || paused) return; ko.t += dt; const i = ko.q.length;
   if (i < 2 && ko.t > KT[i] + KOLUR) { ko.q.push(0); say('Kaçırdın', i ? '' : 'Çember kapanınca dokun'); }
-  if (ko.t >= KSON) { L.temiz = ko.q.filter((v) => v === 2).length; ko.not = ko.q[0] + ko.q[1]; L.kontrol = ko.not; koKapa(); aimAge = 0; say(L.temiz === 2 ? 'Top ayağında!' : 'Şimdi vur', L.temiz === 2 ? 'Yeşil alan genişledi, köşeye savur' : 'Topa bas, köşeye doğru savur'); return; }
+  if (ko.t >= KSON) { L.temiz = ko.q.filter((v) => v === 2).length; ko.not = ko.q[0] + ko.q[1]; L.kontrol = ko.not; koKapa(); aimAge = 0; say(L.temiz === 2 ? 'Top ayağında!' : 'Şimdi vur', L.temiz === 2 ? 'Yeşil alan genişledi, köşeye savur' : 'Köşeye savur, halka yeşilken bırak'); return; }
   const e = $('halka'), k = KT[ko.q.length], left = k - ko.t; e.hidden = !(left < (i ? .7 : .9)) || ko.q.length > 1; if (!e.hidden) { const [x, y] = toScreen(L.x0, KH[ko.q.length], 0); e.lastElementChild.textContent = ko.q.length + 1; e.style.transform = `translate(${x}px,${y}px)`; e.firstElementChild.style.transform = `scale(${1 + Math.max(0, left) * 2.6})`; e.classList.toggle('ol', Math.abs(left) < KTAM); }
 }
 // Topun kontrol sırasındaki yeri: oyuncunun boş yanından bir kez sekerek gelir, ayakta hafifçe havalanır, sonra önüne yatar.
@@ -650,7 +659,7 @@ function padOn(v) { pen = null; keyed = false; $('bar').hidden = v || !!duo?.oda
 const ray = new THREE.Raycaster(), nd = new THREE.Vector2(), pr = new THREE.Vector3();
 const toScreen = (x, y, z) => { pr.set(X(x), y, z).project(camera); return [(pr.x + 1) / 2 * innerWidth, (1 - pr.y) / 2 * innerHeight]; };
 // Çizgiyi vuruşa çevirir. Kısa ya da aşağı çekilen çizgi vuruş sayılmaz.
-function read(now) {
+function read() {
   const P = pen.p, e = P[P.length - 1], [bx, by] = toScreen(L.x0, R, 0); let own = 0; for (let i = 1; i < P.length; i++) own += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); if (own < 40 || by - e.y < Math.max(36, innerHeight * .06)) return null;
   nd.set(e.x / innerWidth * 2 - 1, 1 - e.y / innerHeight * 2); ray.setFromCamera(nd, camera); const o = ray.ray.origin, d = ray.ray.direction; if (d.z < .05) return null;
   const k = (L.D - R - o.z) / d.z, kg = d.y < 0 ? (R - o.y) / d.y : Infinity; let yer = kg < k, kisa = 0; let gx = X(o.x + d.x * k), gy = o.y + d.y * k;
@@ -668,13 +677,29 @@ function read(now) {
   for (const q of P) top = Math.min(top, q.y); const det = aa * bb - ab * ab, S2 = (br * aa - ar * ab) / det, S1 = (ar * bb - br * ab) / det;
   // Elin titremesi falso sayılmaz; gerçek kavis azıcık büyütülür ki gözle görülsün
   const run = own1, bow = Math.max(-lo, hi) / run, snake = Math.min(-lo, hi) > Math.max(12, run * .045), m = 14 * BALLS_F(), gain = 1.15 * sm(.012, .05, bow), fit = (v) => clamp(v * gain, -m, m), fa = fit(S1), fb = snake ? fit(S2) : clamp(fit(S2), -.9 * Math.abs(fa), .9 * Math.abs(fa));
-  // Sertlik: parmak yola çıktıktan sonraki hız. Topun üstünde beklemek ve kavisli çizmek vuruşu yavaşlatmaz
-  let g0 = 0; while (g0 < P.length - 1 && Math.hypot(P[g0 + 1].x - P[0].x, P[g0 + 1].y - P[0].y) < 9) g0++; const sp = Math.min(own, 1.4 * Math.hypot(e.x - P[0].x, e.y - P[0].y)) / Math.max(.05, (now - Math.max(P[g0].t, P[Math.min(g0 + 1, P.length - 1)].t - 20)) / 1000) / innerHeight;
+  // Sertlik: parmağın yoldaki hızı. Topun üstünde, kavis çizerken ya da çizgi bitince halkayı beklemek vuruşu yavaşlatmaz
+  let bit = P[P.length - 1].t; { let c = 0; for (let i = 1; i < P.length; i++) { c += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); if (c >= .9 * own) { bit = P[i].t; break; } } }
+  let g0 = 0; while (g0 < P.length - 1 && Math.hypot(P[g0 + 1].x - P[0].x, P[g0 + 1].y - P[0].y) < 9) g0++; const sp = Math.min(own, 1.4 * Math.hypot(e.x - P[0].x, e.y - P[0].y)) * .9 / Math.max(.04, (bit - Math.max(P[g0].t, P[Math.min(g0 + 1, P.length - 1)].t - 20)) / 1000) / innerHeight;
   const hiz = clamp(Math.log2(sp / .75) / 1.3, -1, 1); if (kisa) { gy = Math.max(gy, R + kisa * mixn(.95, 2, (hiz + 1) / 2)); yer = kisa < .15; }
   return { gx, gy, yer, a: fa, b: fb, lob: clamp((e.y - top) / innerHeight * 14 - .3, 0, 1.3), hiz };
 }
 const BALLS_F = () => SIM.BALLS[cur()].falso, power = (h) => h > .55 ? 'Abanma' : h > .1 ? 'Sert' : h > -.5 ? 'Plase' : 'Yavaş';
-// Vuruş barı: çizgi bitince ibre gidip gelir, dokununca durur. Yeşilde vuruş çizildiği gibi gider;
+// Halka: parmak topa basınca topun çevresinde daralmaya başlar, kapanınca yeniden açılır. Yeşilden geçerken bırakılan
+// vuruş çizildiği gibi gider. x: halkanın yeşile uzaklığı, eksisi erken; y: yeşilin yarı eni; v: x'in saniyedeki değişimi
+let halka = null; const HBAS = -.8, HSON = .7, HR = 46, hEn = (x) => 1 - x * .75;
+const halkaY = () => halka.y - .03 * Math.max(0, pre.hiz);
+function halkaAc() {
+  // Seviye arttıkça halka hızlanır, yeşil daralır; sert vuruşta yeşil daha da dardır. Karşılıklıda iki tarafa da aynısı çıkar
+  halka = { t: 0, x: HBAS, v: duo ? 1.95 : Math.min(2.4, 1.75 + L.n * .04), y: (duo ? .16 : Math.max(.13, .19 - L.n * .004)) + (L.kontrol === undefined ? 0 : (L.kontrol - 2) * .03) };
+}
+function halkaAkis(dt) {
+  if (!pen || mode !== 'aim') { if (halka) { halka = null; $('vhalka').hidden = true; } return; }
+  if (!halka) halkaAc(); else if (!busy()) halka.t += dt; halka.x = HBAS + halka.v * halka.t % (HSON - HBAS);
+  const e = $('vhalka'), y = halkaY(), iyi = Math.abs(halka.x) <= y + .02, [x0, y0] = toScreen(L.x0, R, 0), dis = HR * hEn(-y), ic = HR * hEn(y); e.hidden = false; e.style.transform = `translate(${x0}px,${y0}px)`;
+  const s = Math.round(dis - ic) + '/' + Math.round(dis); if (e.s !== s) { e.s = s; const b = $('vhalkaY').style; b.width = b.height = dis * 2 + 'px'; b.margin = `${-dis}px`; b.borderWidth = dis - ic + 'px'; }
+  $('vhalkaI').style.transform = `scale(${hEn(halka.x)})`; if (e.iyi !== iyi) { e.iyi = iyi; e.classList.toggle('iyi', iyi); }
+}
+// Vuruş barı, yalnız klavyede: ibre gidip gelir, boşlukla durur. Yeşilde vuruş çizildiği gibi gider;
 // yeşilden uzaklaştıkça top durduğu yana kaçar ve hızı düşer. x: ibrenin yeri, -1..1; m: yeşilin ortası, y: yarı eni
 let hb = null;
 const ibre = (t) => { const u = t % 1; return u < .5 ? 4 * u - 1 : 3 - 4 * u; };
@@ -688,13 +713,17 @@ function barAc(v) {
 }
 const barKapa = () => { hb = null; $('vbar').hidden = true; };
 function barVur() {
-  if (!hb || hb.t < .09) return; const x = hb.x - hb.m, k = clamp((Math.abs(x) - hb.y - .02) / .6, 0, 1), s = Math.sign(x), tam = pre; barKapa();
+  if (!hb || hb.t < .09) return; const x = hb.x - hb.m, y = hb.y; barKapa(); vurus(x, y);
+}
+// x: yeşilin ortasına uzaklık, y: yeşilin yarı eni. Yeşilin dışında top yana kaçar ve yavaşlar
+function vurus(x, y, erken) {
+  const k = clamp((Math.abs(x) - y - .02) / .6, 0, 1), s = Math.sign(x), tam = pre;
   if (k) pre = { ...pre, gx: pre.gx + s * k * 1.7, gy: pre.yer ? pre.gy : Math.max(R, pre.gy + s * k * .8), hiz: clamp(pre.hiz - k * .9, -1, 1) };
   const q = SIM.shot(L, clock, cur(), pre); if (kick() === false) { pre = tam; return; }
-  if (!k) tone(1320, .12, .09, 'triangle', 1760); else tone(240 - 90 * k, .16, .09, 'sawtooth', 120); say(k ? k < .45 ? 'Az kaçtı' : 'Kötü vurdun' : 'Tam yeşil!', `${power(pre.hiz)}, ${Math.round(q.vz * 3.6)} km/s`);
+  if (!k) tone(1320, .12, .09, 'triangle', 1760); else tone(240 - 90 * k, .16, .09, 'sawtooth', 120); say(k ? erken ? x < 0 ? 'Erken bıraktın' : 'Geç bıraktın' : k < .45 ? 'Az kaçtı' : 'Kötü vurdun' : 'Tam yeşil!', `${power(pre.hiz)}, ${Math.round(q.vz * 3.6)} km/s`);
 }
 const penAt = (e) => { for (const c of (e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e])) { const l = pen.p[pen.p.length - 1]; if (Math.hypot(c.clientX - l.x, c.clientY - l.y) > 2) pen.p.push({ x: c.clientX, y: c.clientY, t: c.timeStamp || e.timeStamp }); } };
-const drop = (e) => { if (kp && e.pointerId === kp.id) { if (e.type === 'pointerup') { const t = performance.now(); kp.p.push({ x: e.clientX, y: e.clientY, t }); kpBak(t, true); } kp = null; return; } if (e.pointerId !== ptr) return; ptr = null; if (don) { don = null; return; } if (pen) { if (mode === 'aim' && e.type === 'pointerup') { penAt(e); const v = read(e.timeStamp); if (v) { pen = null; barAc(v); return; } } const p = pen.p, uz = p.some((q) => Math.hypot(q.x - p[0].x, q.y - p[0].y) > 14); pen = null; $('bar').hidden = true; if (mode === 'aim' && uz) say('', 'Topa bas, köşeye doğru savur, bırak'); return; } input.x = input.y = 0; $('stick').hidden = true; };
+const drop = (e) => { if (kp && e.pointerId === kp.id) { if (e.type === 'pointerup') { const t = performance.now(); kp.p.push({ x: e.clientX, y: e.clientY, t }); kpBak(t, true); } kp = null; return; } if (e.pointerId !== ptr) return; ptr = null; if (don) { don = null; return; } if (pen) { if (mode === 'aim' && e.type === 'pointerup') { penAt(e); const v = read(); if (v) { const h = halka || { x: HBAS }; pre = v; const y = halka ? halkaY() : .15; pen = null; halkaAkis(0); $('ogut').textContent = ''; vurus(h.x, y, true); return; } } const p = pen.p, uz = p.some((q) => Math.hypot(q.x - p[0].x, q.y - p[0].y) > 14); pen = null; $('bar').hidden = true; if (mode === 'aim' && uz) say('', 'Topa bas, köşeye savur, halka yeşilken bırak'); return; } input.x = input.y = 0; $('stick').hidden = true; };
 cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop); cv.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || busy()) return; if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return; keys[e.code] = true; if (/Arrow|Space/.test(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === 'Space' || e.code === 'Enter') { wake(); if (mode === 'aim') { if (ko) koVur(); else if (hb) barVur(); else if (!izle()) barAc(pre); } else if (mode === 'replay') { if (rep.t > .3) endReplay(); } else if (mode === 'result' && resT > .6) wait = 0; } });
 addEventListener('keyup', (e) => { keys[e.code] = false; }); addEventListener('blur', () => { keys = {}; });
@@ -840,7 +869,7 @@ function guide(ix, iy) {
   }
   pos.needsUpdate = path.visible = true; const u = path.material.uniforms, k = (hz + 1) / 2; u.sert.value = k; u.kotu.value = bad ? 1 : 0; u.ak.value = time * (1.4 + 3 * k) % 1; u.renk.value.setRGB(1, 1, .96).lerp(col.setRGB(1.05, .82, .12), clamp(k * 1.7, 0, 1)).lerp(col.setRGB(1.15, .28, .05), clamp((k - .55) * 2.2, 0, 1));
   // Nişan alırken halka hep seçilen noktada durur; yol kapalıysa kızarır
-  if (mode === 'aim') { tip.visible = true; if (L.wind && g.end[2] > L.D - 1) tip.position.set(X(g.end[0]), g.end[1], L.D - .25); else tip.position.set(X(pre.gx), pre.yer ? R + .15 : pre.gy, L.D - .25); tip.quaternion.copy(camera.quaternion); tip.scale.setScalar(1.15 + L.D * .015); tip.material.color.setRGB(...(bad ? [1.6, .12, .06] : [1.1, 1.1, 1.05])); tip.material.opacity = 1; }
+  if (mode === 'aim') { tip.visible = true; if (L.wind && g.end[2] > L.D - 1) tip.position.set(X(g.end[0]), g.end[1], L.D - .25); else tip.position.set(X(pre.gx), pre.yer ? R + .15 : pre.gy, L.D - .25); tip.quaternion.copy(camera.quaternion); tip.scale.setScalar(1.15 + L.D * .015); tip.material.color.setRGB(...(bad ? [1.6, .12, .06] : $('vhalka').iyi && halka ? [.1, 1.5, .3] : [1.1, 1.1, 1.05])); tip.material.opacity = 1; }
   else if (g.goal) { tip.visible = true; tip.position.set(X(g.end[0]), g.end[1], g.end[2] - .2); tip.quaternion.copy(camera.quaternion); tip.scale.setScalar(.75 + (g.end[2] - camera.position.z) * .02); tip.material.color.setRGB(1.3, 1.25, 1.1); tip.material.opacity = 1; }
 }
 let sisir = 0;
@@ -897,10 +926,10 @@ function frame(now) {
   if (due && (mode === 'menu' || mode === 'over')) { due = false; tune(); }
   if (mod === 'sure' && playing()) { const s0 = Math.ceil(kalan); kalan = Math.max(0, kalan - dt); const s = Math.ceil(kalan); if (s !== s0) { $('balls').textContent = saat(); $('balls').classList.toggle('az', s <= 10); if (s <= 10 && s) tone(1100, .06, .1, 'triangle'); } if (!kalan && mode === 'aim' && !pen) { tone(2350, .5, .14, 'triangle', 2200); bitti(); } }
   if (L.wet || L.wind) ambient();
-  if (hb && mode !== 'aim') barKapa(); if (hb && !busy()) { hb.t += dt; hb.x = ibre(hb.t / hb.sn); const e = $('vbarI'); e.style.transform = `translateX(${hb.x * (e.parentElement.w / 2 - 4)}px)`; }
+  if (hb && mode !== 'aim') barKapa(); if (hb && !busy()) { hb.t += dt; hb.x = ibre(hb.t / hb.sn); const e = $('vbarI'); e.style.transform = `translateX(${hb.x * (e.parentElement.w / 2 - 4)}px)`; } halkaAkis(dt);
   koAkis(dt); kaleYuru(dt); if (mode === 'aim' && !busy() && !izle() && !hb && !ko) {
     { const k = (keys.KeyE ? 1 : 0) - (keys.KeyQ ? 1 : 0); if (k) yon = yonSinir(yon + k * dt * .6); }
-    if (pen) { const v = read(now); pre = v || { ...FREE }; pen.ok = !!v; $('bar').hidden = !v; }
+    if (pen) { const v = read(); pre = v || { ...FREE }; pen.ok = !!v; $('bar').hidden = !v; }
     else { const k = (a, b) => (keys[a] ? 1 : 0) - (keys[b] ? 1 : 0), x = k('ArrowRight', 'ArrowLeft'), y = k('ArrowUp', 'ArrowDown'), c = k('KeyD', 'KeyA'), h = k('KeyW', 'KeyS'); if (x || y || c || h) { keyed = true; $('bar').hidden = false; pre.gx = clamp(pre.gx + x * dt * 2.2, -3.6, 3.6); pre.gy = clamp(pre.gy + y * dt * 1.8, R, 4.3); pre.a = clamp(pre.a - c * dt * 6, -10, 10); pre.hiz = clamp(pre.hiz + h * dt * 1.4, -1, 1); } }
   }
   yonS += ((mode === 'aim' || mode === 'run' ? yon : 0) - yonS) * Math.min(1, dt * (mode === 'fly' ? 4 : 14)); if (Math.abs(yonS) < 1e-4) yonS = 0;
@@ -914,7 +943,7 @@ function frame(now) {
     const left = (rec.in.length - rep.i) * SIM.STEP, px = S.x, py = S.y, pz = S.z; rep.t = (rep.t || 0) + dt; rep.v += ((left < .5 ? .26 : .8) - rep.v) * Math.min(1, dt * 9); slow = rep.v;
     if (!S.done) { acc += dt * slow; while (acc >= SIM.STEP && !S.done) { SIM.step(S, ...(rec.in[rep.i++] || [0, 0])); acc -= SIM.STEP; } roll(px, py, pz); events(); foresee(); }
     else { slow = .5; rep.hold += dt; aimT += dt * .5; if (W.netted) netted(dt * .6); else { S.z = Math.max(L.D - 2.4, S.z - dt * .9); S.y = Math.max(R, S.y - dt * 1.3); } if (trail.length) trail.shift(); if (rep.hold > .8) endReplay(); }
-  } else slow = 1; if (mode !== 'fly') kisik = Math.max(0, kisik - dt * 2.5);
+  } else slow = 1; if (mode !== 'fly') kisik = Math.max(0, kisik - dt * 2.5); bogla(mode === 'fly' && !!kil && slow < .5);
   if (mode === 'result') { resT += dt; aimT += dt; wait -= dt; if (S.done === 'gol') { if (W.netted) netted(dt); else { if (S.z > L.D - 2.4) S.z -= dt * 1.8; S.y = Math.max(R, S.y - dt * 2.6); } if (resT > SEV && rec.nice) replay(); else if (resT > SEV && !cheer) { cheer = true; cheerZ = -1.6; cam.set(X(L.x0) - .7, 1.2, 2.2); look.set(X(L.x0), 1, -1.6); } } if (trail.length) trail.shift(); if (wait <= 0 && sonucAl()) advance(); }
   door = Math.max(0, door - dt * 1.8); shake = Math.max(0, shake - dt * .3); W.door.position.z = .16 + Math.sin(time * 75) * .03 * door;
   const lvl = mode === 'aim' ? .08 + (pre.hiz + 1) * .46 : S.energy; if ($('fill').v !== lvl) { $('fill').v = lvl; $('fill').style.transform = `scaleX(${lvl})`; }
