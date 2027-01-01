@@ -58,7 +58,7 @@ function sozCal(k, g, at, tiz) {
 }
 // Seslendirilmiş söz. Süren sözün bitmesini bekler; sözün bitmesine kaç saniye kaldığını verir, çalmadıysa 0
 let sozBit = 0, sonSoz = ''; const TEYZE = ['yine', 'kimkirdi', 'gidin', 'basim', 'vallahi', 'laf-teyze-1', 'laf-teyze-2', 'laf-teyze-3', 'cevap-teyze-1', 'cevap-teyze-2', 'laf-yagmur', 'anne', 'kim-kirdi', 'keserim', 'nas-nas', 'babani-cagir', 'yeni-taktim', 'bu-saatte', 'kac-kere', 'iniyorum', 'parasini'], konusuyor = () => !!ac && sozBit - ac.currentTime > .15;
-function konus(k, at = 0) { if (!ac || mute || !sozKayit(k) || mod === 'sure' && mode !== 'aim' && mode !== 'over') return 0; const t = Math.max(at, sozBit - ac.currentTime + .1), d = sozCal(k, .8, t, TEYZE.includes(k) || k.startsWith('t-') ? 6500 : 12000); sozBit = ac.currentTime + t + d; sonSoz = k; return t + d; }
+function konus(k, at = 0) { if (!ac || mute || !sozKayit(k) || mod === 'sure' && mode !== 'aim' && mode !== 'over') return 0; const t = Math.max(at, sozBit - ac.currentTime + .1), d = sozCal(k, .8, t, TEYZE.includes(k) || /^[td]-/.test(k) ? 6500 : 12000); sozBit = ac.currentTime + t + d; sonSoz = k; return t + d; }
 function sozSus() { if (ac && suren.length) { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(1.4, ac.currentTime, .1); } for (const x of suren) { const { s, v } = x, n = ac.currentTime; x.dur = true; v.gain.setTargetAtTime(0, n, .09); try { s.stop(n + .5); } catch { /* zaten durmuş */ } } suren = []; sozBit = 0; sonSoz = ''; }
 const knock = (k, p = 1) => play(cur(), k, p);
 // Yağmur ve poyraz: tek gürültü kaynağı, yere ve atışa göre açılır
@@ -557,7 +557,7 @@ function klip(p, n, t, { w = 1, y = 0, loop = false } = {}) { const y0 = p.tilt.
 let bagActs = [], act = null, held = null;
 const mixBag = () => { const sh = (l) => l.sort(() => Math.random() - .5), a = sh([...gags.list]), b = sh([...ACTS]), o = []; while (a.length || b.length) { if (b.length) o.push(b.pop()); if (a.length) o.push(a.pop()); } return o; };
 function celebrate() {
-  const t = resT - SEV; if (!act) { if (!bagActs.length) bagActs = mixBag(); const fit = (a) => (!a.yer || a.yer.includes(L.mek || 'sokak')) && (!a[4] || H.has(a[4])); let at = bagActs.findLastIndex(fit); if (at < 0) { bagActs = mixBag(); at = bagActs.findLastIndex(fit); } act = bagActs.splice(at, 1)[0]; gag = act.play ? act : null; $('say').textContent = ''; const s = document.createElement('span'); s.textContent = gag ? gag.name : act[0]; $('say').append(s); if (gag) { wait = gag.dur; gags.start(); gag.cut = true; } else if (act[5]) { const d = ac && sozBit - ac.currentTime > 1.2 ? 0 : konus(act[5] + kizSes()); if (d) wait = Math.max(wait, d + .15); } if ((gag || !act[5]) && Math.random() < .3) { const l = soz(['sevinc'], true, yaziSes); if (l) { if (yazi) yazi.l.push(...l); else altyazi(l); } } }
+  const t = resT - SEV; if (!act) { if (!bagActs.length) bagActs = mixBag(); const fit = (a) => (!a.yer || a.yer.includes(L.mek || 'sokak')) && (!a[4] || H.has(a[4])); let at = bagActs.findLastIndex(fit); if (at < 0) { bagActs = mixBag(); at = bagActs.findLastIndex(fit); } act = bagActs.splice(at, 1)[0]; gag = act.play ? act : null; $('say').textContent = ''; const s = document.createElement('span'); s.textContent = gag ? gag.name : act[0]; $('say').append(s); if (gag) { wait = gag.dur; gags.start(); gag.cut = true; } else if (act[5]) { const d = ac && sozBit - ac.currentTime > 1.2 ? 0 : konus(act[5] + kizSes()); if (d) wait = Math.max(wait, d + .15); } if ((gag || !act[5]) && Math.random() < .3) { const l = soz(['sevinc'], true, yaziSes, L.mek || 'sokak'); if (l) { if (yazi) yazi.l.push(...l); else altyazi(l); } } }
   if (gag) { kicker.prop = null; if (held) held.visible = false; W.warm.intensity = 0; for (const p of wall) p.g.visible = false; for (const o of things) { const b = o.b; if (o.man && b) o.g.visible = o.man.g.visible = o.g.position.z > 5; } gags.play(gag, t, gagX()); return; }
   kicker.prop = null; const x0 = X(L.x0), r = act[1](kicker, t), [ox, z, yaw, cz = z] = Array.isArray(r) ? r : [0, r, 0]; kicker.at(x0 + ox, 0, z - 1.6, yaw); cheerZ = Math.min(cz, 4.4) - 1.6;
   if (act[2]) for (const i of [1, 2]) { const p = wall[i], a = act[1](p, t, i); p.g.visible = true; p.at(x0 + a[0] + (i === 1 ? .7 : -.7), 0, a[1] - 1.6, 0); }
@@ -629,10 +629,10 @@ const kizSes = () => cinsi(vuran()) === 'kiz' ? '-k' : '';
 // Atış öncesi ve sonrası ne söyleneceği. Söz yalnız sahada olanı anlatır
 let kacan = 0, dizi = 0, bekledi = false, ibreK = '';
 // Oyun bitince sonucu sesle söyler
-function sonSoz2(k) { const l = soz(k, true, yaziSes)?.[0], a = l && yaziSes(...l); if (a) konus(a, .9); }
+function sonSoz2(k) { const l = soz(k, true, yaziSes, L.mek || 'sokak')?.[0], a = l && yaziSes(...l); if (a) konus(a, .9); }
 function sozOnce(n, mek, sur, yeni) {
   bekledi = false; const r = Math.random(), k = [], ozel = mek && mek !== 'sokak'; if (mod === 'uc') k.push(...(ya.uzat ? ['uzatma'] : ya.r === 0 && r < .5 ? ['uc'] : []), ...(L.tip === 'penalti' ? ['penalti'] : L.tip === 'frikik' ? ['frikik'] : L.tip === 'dokunus' ? ['geliyor'] : []), any(['semt', 'laf', 'hazir'])); else if (L.tip === 'penalti' && r < .6) k.push('penalti', 'hazir'); else if (L.tip === 'frikik' && r < .4) k.push('frikik', 'baraj'); else if (n === 0 && atis === 0) k.push(mod === 'sure' ? 'sure' : onluk() ? 'onluk' : ozel && r < .5 ? mek : 'basla'); else if (sur) k.push(sur === 'poyraz' ? 'ruzgar' : sur); else if (!mod && !duo && lives === 1) k.push('son'); else if (yeni && ozel) k.push(mek); else if (r > (mod === 'sure' ? .25 : .6)) return; else k.push(any(['hazir', 'laf', 'laf', ...(duo ? ['sira', 'sira'] : []), ...(atis > 6 && mek !== 'hali' ? ['ter', ...(mek === 'semt' ? ['aksam'] : [])] : []), ...(ozel ? [mek, mek] : []), ...(L.kids.length ? ['baraj'] : ['hazir']), ...(L.target.swing ? ['lastik', 'lastik'] : []), ...(L.D < 20 ? ['yakin'] : L.D > 27 ? ['uzak', 'uzak'] : []), ...(L.yer === 'sag' || L.yer === 'sol' ? ['yan'] : []), ...(dizi > 2 ? ['seride', 'seride'] : [])]));
-  const l = soz(k, mod === 'sure', yaziSes); if (l) altyazi(l, .5);
+  const l = soz(k, mod === 'sure', yaziSes, L.mek || 'sokak'); if (l) altyazi(l, .5);
 }
 function sozSonra(s, geri, rows = []) {
   const has = (n) => rows.some((q) => q[0] === n), gol = s.done === 'gol', onceki = dizi, r = Math.random(), k = []; if (gol) { dizi++; kacan = 0; } else { kacan++; dizi = 0; }
@@ -646,7 +646,7 @@ function sozSonra(s, geri, rows = []) {
   // Arada sahadakiler de konuşur
   { const l = KLAF[duo && !duo.oda ? -1 : vuran()]; const q2 = l && Math.random() < .3 && secim(l[gol ? 'gol' : 'kacti'], 40); if (q2) return altyazi([['Arkadaş', q2]]); }
   if (q && r > (sozKayit(q[0]) ? .72 : .5) && mod !== 'sure') { if (sonSoz !== q[0]) konus(q[0], .05); return altyazi([[kim, q[1]]]); }
-  const l = soz(k, mod === 'sure' || gol && !rec.nice, yaziSes); if (l) altyazi(l);
+  const l = soz(k, mod === 'sure' || gol && !rec.nice, yaziSes, L.mek || 'sokak'); if (l) altyazi(l);
 }
 function shout(key, text, i) {
   if (SOYLEYEN[key]) altyazi([[SOYLEYEN[key], text]]);
@@ -688,7 +688,7 @@ function gossip(dt) {
 }
 const proj = new THREE.Vector3();
 function neighbours(dt) {
-  gossip(dt); yorumla(dt); if (mode === 'aim' && !bekledi && !pen && !busy() && aimAge > 9) { bekledi = true; const l = soz(['bekle']); if (l) altyazi(l); } if (!anger) return; anger.t += dt; const t = anger.t; if (t > .65 && $('say').childElementCount) say('', '');
+  gossip(dt); yorumla(dt); if (mode === 'aim' && !bekledi && !pen && !busy() && aimAge > 9) { bekledi = true; const l = soz(['bekle'], false, yaziSes, L.mek || 'sokak'); if (l) altyazi(l); } if (!anger) return; anger.t += dt; const t = anger.t; if (t > .65 && $('say').childElementCount) say('', '');
   // Komşuların yüzünü sokaktan vuran ışık
   W.warm.position.set(0, 4.5, L.D - 2.6); W.warm.intensity = 26 * sm(.4, 1, t);
   anger.who.forEach((o, i) => {
