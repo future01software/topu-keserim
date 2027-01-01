@@ -29,7 +29,15 @@ export async function load(tick) {
     clips = h.clips; clips.hip = h.hip; bones = h.bones; data = new Int16Array(b, 4 + n);
   }));
   let k = 0; await Promise.all(jobs.map((j) => j.then(() => tick(++k / jobs.length))));
-  folds = D.weave(); folds.repeat.set(9, 9); await lighten();
+  folds = D.weave(); folds.repeat.set(9, 9); tex['skin-kiz'] = boya(tex['skin-light1'].image); await lighten();
+}
+// Kadın teni: açık tenin üstüne dudak, kirpik ve hafif allık. Yerler dokudaki yüzün oranlarıdır
+function boya(src) {
+  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.drawImage(src, 0, 0, N, N);
+  const leke = (x, y, a, b, renk) => { g.save(); g.translate(x * N, y * N); g.scale(a * N, b * N); const f = g.createRadialGradient(0, 0, .2, 0, 0, 1); f.addColorStop(0, renk); f.addColorStop(.6, renk); f.addColorStop(1, renk.replace(/[\d.]+\)$/, '0)')); g.fillStyle = f; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); };
+  g.globalCompositeOperation = 'multiply'; leke(.9085, .5175, .0135, .021, 'rgba(215,90,105,.7)'); for (const y of [.458, .577]) leke(.868, y, .028, .03, 'rgba(245,165,155,.13)');
+  g.lineCap = 'round'; for (const [s, y] of [[-1, .4835], [1, .5515]]) { leke(.832, y + s * .004, .011, .024, 'rgba(150,105,100,.28)'); g.strokeStyle = 'rgba(40,22,20,.7)'; g.lineWidth = .0042 * N; g.beginPath(); g.moveTo(.8375 * N, (y - s * .013) * N); g.quadraticCurveTo(.829 * N, y * N, .836 * N, (y + s * .021) * N); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 // Ten ve formanın iki sade hali: uzaktan bakınca ve gölge ile yansımada bunlar çizilir. Köşeler ortak, yalnız üçgen listesi değişir.
 async function lighten() {
@@ -57,6 +65,43 @@ function unite(list) {
   const sets = []; for (const m of list) { const a = m.skeleton; let done = false; for (const k of sets) { if (k === a) { done = true; break; } if (k.bones.length !== a.bones.length || k.bones.some((b, i) => b !== a.bones[i])) continue; const gap = a.boneInverses.map((x, i) => k.boneInverses[i].clone().invert().multiply(x)); if (gap.some((g) => g.elements.some((v, i) => Math.abs(v - gap[0].elements[i]) > 1e-4))) continue; m.bind(k, gap[0].multiply(m.bindMatrix)); done = true; break; } if (!done) sets.push(a); }
   for (const k of sets) k.update = function () { if (!ahead) turnUp.call(this); }; return sets;
 }
+// Kadın gövdesi: erkek modelin köşeleri dinlenme duruşunda yeniden biçimlenir. İskelet, hareketler ve kıyafet dokusu ortaktır.
+// Her modelin her parçası için bir kez hesaplanır
+const KADIN = new WeakMap(), ara = (x, l) => { let i = 0; while (i < l.length - 2 && x > l[i + 1][0]) i++; const [a, p] = l[i], [b, q] = l[i + 1], t = Math.max(0, Math.min(1, (x - a) / (b - a))); return p + (q - p) * t * t * (3 - 2 * t); };
+// Yüksekliğe göre gövdenin en ve derinlik çarpanı: kalça, bel, göğüs altı, omuz
+const EN = [[.78, 1.02], [.93, 1.07], [1.1, .83], [1.27, .9], [1.42, .86], [1.5, .84]], DERIN = [[.8, 1.03], [.95, 1.08], [1.1, .86], [1.25, .92], [1.45, .86]];
+function kadinla() {
+  for (const m of Object.values(models)) {
+    m.updateMatrixWorld(true); const yer = {}; m.traverse((o) => { if (o.isBone) yer[o.name] = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); });
+    // Göz merkezleri: göz parçasının sol ve sağ yarısının ortası
+    const goz = []; m.traverse((o) => { if (o.name !== 'eyes' || !o.isSkinnedMesh) return; const C = o.skeleton.bones[0].matrixWorld.clone().multiply(o.skeleton.boneInverses[0]).multiply(o.bindMatrix), v = new THREE.Vector3(), a = o.geometry.attributes.position; for (const s of [-1, 1]) { const t = new THREE.Vector3(); let n = 0; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(C); if (v.x * s > 0) { t.add(v); n++; } } goz.push(t.divideScalar(n || 1)); } });
+    m.traverse((o) => {
+      if (!o.isSkinnedMesh || o.name === 'hair' || KADIN.has(o.geometry)) return; const g = o.geometry, pa = g.attributes.position, na = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, ad = o.skeleton.bones.map((b) => b.name), n = pa.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3);
+      const C = o.skeleton.bones[0].matrixWorld.clone().multiply(o.skeleton.boneInverses[0]).multiply(o.bindMatrix), Ci = C.clone().invert(), nm = new THREE.Matrix3().setFromMatrix4(C).invert().transpose(), ni = nm.clone().invert(), p = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), f0 = new THREE.Vector3(), A = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], J = new THREE.Matrix3();
+      const ince = (v, a, b, k, w) => { e.copy(b).sub(a); const t = Math.max(0, Math.min(1, d.copy(v).sub(a).dot(e) / e.lengthSq())); d.copy(a).addScaledVector(e, t); v.lerp(d, (1 - k) * w); };
+      for (let i = 0; i < n; i++) {
+        let kol = 0, kafa = 0, boyun = 0, bacak = 0, yan = 'L'; for (let j = 0; j < 4; j++) { const w = sw.getComponent(i, j), q = ad[si.getComponent(i, j)] || ''; if (!w) continue; if (/Arm|hand/.test(q)) { kol += w; yan = q.slice(-1); } else if (q === 'head') kafa += w; else if (q === 'neck') boyun += w; else if (/Leg|foot|toe/.test(q)) { bacak += w; yan = q.slice(-1); } }
+        const govde = Math.max(0, 1 - kol - kafa - boyun - bacak), hy = yer.head.y, kumas = o.name === 'kit';
+        const bicim = (v) => {
+          const y = v.y, z0 = yer.chest.z, w = govde + bacak * ara(y, [[.7, 0], [.9, 1]]);
+          if (w > 0) { v.x *= 1 + (ara(y, EN) - 1) * w; v.z = z0 + (v.z - z0) * (1 + (ara(y, DERIN) - 1) * w); }
+          if (govde > 0) { const on = ara(v.z - z0, [[0, 0], [.07, 1]]); for (const s of [-1, 1]) v.z += govde * on * (kumas ? .042 : .034) * Math.exp(-(((v.x - s * .078) / .062) ** 2) - ((y - yer.upperChest.y + .03) / .062) ** 2); }
+          if (kol > 0) { const u = yer['upperArm' + yan], f = yer['foreArm' + yan], h = yer['hand' + yan]; ince(v, u, f, kumas ? .86 : .8, kol * .5); ince(v, f, h, .84, kol * .5); }
+          if (bacak > 0) { const l = yer['lowerLeg' + yan], f = yer['foot' + yan]; if (y < l.y + .1) ince(v, l, f, .88, bacak * ara(y, [[.1, 0], [.2, 1]])); }
+          if (boyun > 0) { v.x *= 1 - .15 * boyun; v.z = yer.neck.z + (v.z - yer.neck.z) * (1 - .12 * boyun); }
+          // Yüz: çene daralır ve kısalır, elmacık kemiği kalır
+          if (kafa > 0) { const a = ara(y - hy, [[-.03, 1], [.085, 0]]) * kafa; v.x *= 1 - .17 * a; const b = ara(y - hy, [[.0, 1], [.06, 0]]) * kafa, on = ara(v.z - yer.head.z, [[.02, 0], [.09, 1]]); v.y += .010 * b * on; v.z -= .009 * b * on;
+            // Göz çevresi büyür, burun incelir ve biraz geri gelir
+            if (goz.length) { const gy = goz[0].y, gz = goz[0].z; for (const q of goz) { const k = .24 * kafa * on * Math.exp(-(((v.x - q.x) / .024) ** 2) - ((v.y - q.y) / .019) ** 2); v.x += (v.x - q.x) * k * .7; v.y += (v.y - q.y) * k; } const bu = kafa * on * Math.exp(-((v.x / .02) ** 2) - ((v.y - gy + .035) / .022) ** 2); v.x *= 1 - .24 * bu; v.z -= .005 * bu * ara(v.z - gz, [[0, 0], [.02, 1]]); } }
+          return v;
+        };
+        p.fromBufferAttribute(pa, i).applyMatrix4(C); bicim(f0.copy(p)); const h = 5e-4; for (let j = 0; j < 3; j++) { A[j].copy(p); A[j].setComponent(j, p.getComponent(j) + h); bicim(A[j]).sub(f0).divideScalar(h); } J.set(A[0].x, A[1].x, A[2].x, A[0].y, A[1].y, A[2].y, A[0].z, A[1].z, A[2].z).invert().transpose();
+        d.fromBufferAttribute(na, i).applyMatrix3(nm).applyMatrix3(J).applyMatrix3(ni).normalize(); N.set([d.x, d.y, d.z], i * 3); f0.applyMatrix4(Ci); P.set([f0.x, f0.y, f0.z], i * 3);
+      }
+      const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 3)); q.setIndex(g.index); q.userData = g.userData; q.setDrawRange(g.drawRange.start, g.drawRange.count); KADIN.set(g, q);
+    });
+  }
+}
 // Tutuşlar. TUT: bardak gibi dik duran eşya, TABAK: avuç yukarı, HALKA: simidin kenarı
 export const TUT = { L: { f: [-.5, .1, .86], n: [-.86, 0, -.5] }, R: { f: [.5, .1, .86], n: [.86, 0, -.5] } }, TABAK = { L: { f: [-.45, .05, .9], n: [0, 1, -.05] } }, HALKA = { R: { f: [.86, .5, .05], n: [.05, .02, -1] } };
 // Dinlenmede a0 yönüne bakan ve ekseni b0 olan kemiği a yönüne, b eksenine çeviren dönüş
@@ -71,21 +116,26 @@ export class Person {
     this.g = new THREE.Group(); this.body = clone(models[m]); this.tilt = new THREE.Group(); this.tilt.add(this.body); this.g.add(this.tilt);
     const M = {
       skin: touch ? new THREE.MeshStandardMaterial({ map: tex[skin], roughness: .52 }) : new THREE.MeshPhysicalMaterial({ map: tex[skin], roughness: .52, sheen: .25, sheenRoughness: .5, sheenColor: new THREE.Color('#ff9a78') }),
-      kit: new THREE.MeshStandardMaterial({ map: D.kit({ ...kit, ufak: touch, skin: { 'skin-light1': '#dfa883', 'skin-light2': '#c99c78', 'skin-dark': '#5a3524' }[skin] }, ao), normalMap: folds, normalScale: new THREE.Vector2(.5, .5), roughness: .84, side: THREE.DoubleSide }),
+      kit: new THREE.MeshStandardMaterial({ map: D.kit({ ...kit, ufak: touch, skin: { 'skin-kiz': '#dfa883', 'skin-light1': '#dfa883', 'skin-light2': '#c99c78', 'skin-dark': '#5a3524' }[skin] }, ao), normalMap: folds, normalScale: new THREE.Vector2(.5, .5), roughness: .84, side: THREE.DoubleSide }),
       eyes: new THREE.MeshStandardMaterial({ map: tex.eye, roughness: .12 }),
       brows: new THREE.MeshStandardMaterial({ map: tex[brow], transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
       hair: hair && new THREE.MeshStandardMaterial({ map: tex[hair], alphaTest: .45, side: THREE.DoubleSide, roughness: .6 }),
     };
     // Ten değişimi; koyu: tenin rengini koyultan çarpan. Boş çağrılınca modelin kendi teni döner
     let kara = 1; this.ten = (n, koyu = 1) => { M.skin.map = tex[n || skin]; M.skin.color.setScalar(kara = koyu); this.tenN = n || skin; }; this.tenN = skin;
-    this.dress = (k) => { M.kit.map.dispose(); M.kit.map = D.kit({ ...k, skin: '#' + new THREE.Color({ 'skin-light1': '#dfa883', 'skin-light2': '#c99c78', 'skin-dark': '#5a3524' }[this.tenN]).multiplyScalar(kara).getHexString() }, ao); this.pants(k.legs); };
+    this.dress = (k) => { M.kit.map.dispose(); M.kit.map = D.kit({ ...k, skin: '#' + new THREE.Color({ 'skin-kiz': '#dfa883', 'skin-light1': '#dfa883', 'skin-light2': '#c99c78', 'skin-dark': '#5a3524' }[this.tenN]).multiplyScalar(kara).getHexString() }, ao); this.pants(k.legs); };
     this.b = {};
     this.body.traverse((o) => {
       if (o.isBone) this.b[o.name] = o;
-      if (o.isMesh) { o.material = M[o.name] || M.skin; o.frustumCulled = false; o.castShadow = o.name !== 'eyes' && o.name !== 'brows'; o.receiveShadow = o.castShadow; const g = o.geometry, r = g.userData.lod; if (r) { const back = () => g.setDrawRange(...r[0]); o.onBeforeRender = (a, b, c) => { const e = this.g.matrixWorld.elements, d = Math.hypot(e[12] - c.position.x, e[13] + .9 - c.position.y, e[14] - c.position.z); g.setDrawRange(...r[c.userData.sade ? 2 : d > 5.5 ? 1 : 0]); }; o.onBeforeShadow = () => g.setDrawRange(...r[2]); o.onAfterRender = o.onAfterShadow = back; } }
+      if (o.isMesh) { o.material = M[o.name] || M.skin; o.frustumCulled = false; o.castShadow = o.name !== 'eyes' && o.name !== 'brows'; o.receiveShadow = o.castShadow; const r = o.geometry.userData.lod; if (r) { const back = () => o.geometry.setDrawRange(...r[0]); o.onBeforeRender = (a, b, c) => { const e = this.g.matrixWorld.elements, d = Math.hypot(e[12] - c.position.x, e[13] + .9 - c.position.y, e[14] - c.position.z); o.geometry.setDrawRange(...r[c.userData.sade ? 2 : d > 5.5 ? 1 : 0]); }; o.onBeforeShadow = () => o.geometry.setDrawRange(...r[2]); o.onAfterRender = o.onAfterShadow = back; } }
     });
     { const l = []; this.body.updateMatrixWorld(true); this.body.traverse((o) => { if (o.isSkinnedMesh) l.push(o); }); this.bonesets = unite(l); PEOPLE.push(this); }
     this.list = bones.map((n) => this.b[n]); this.scale = this.b.hips.position.y / clips.hip; this.pants(kit.legs);
+  }
+  // Kadın ya da erkek gövdesi; omuz eklemleri de daralır, el ve ayak ufalır
+  kadin(v) {
+    v = !!v; if (v === !!this.disi) return this; this.disi = v; if (!this.erkek) { kadinla(); this.erkek = []; this.body.traverse((o) => { if (o.isSkinnedMesh && KADIN.has(o.geometry)) this.erkek.push([o, o.geometry]); }); this.omuz = this.b.upperArmL.position.x; }
+    for (const [o, g] of this.erkek) o.geometry = v ? KADIN.get(g) : g; this.b.upperArmL.position.x = this.omuz * (v ? .84 : 1); this.b.upperArmR.position.x = -this.b.upperArmL.position.x; for (const S of ['L', 'R']) { this.b['hand' + S].scale.setScalar(v ? .88 : 1); this.b['foot' + S].scale.setScalar(v ? .92 : 1); } return this;
   }
   // Kel: bütün saçlar gizlenir. kendi: modelin ilk saçına döner
   kel(kendi) { this.body.traverse((o) => { if (o.name === 'hair') o.visible = !!kendi; }); if (this.maneO) this.maneO.visible = false; this.maneN = ''; }
