@@ -1,4 +1,4 @@
-// Oynanan yerler: sokak, okul bahçesi, yağmurlu sokak, halı saha.
+// Oynanan yerler: sokak, okul bahçesi, yağmurlu sokak, halı saha, semt sahası.
 // Işık sayısı hiç değişmez, yalnız rengi ve gücü değişir; böylece yer değişince takılma olmaz.
 import * as THREE from 'three';
 import { bake, shade } from './cizim.js';
@@ -9,18 +9,19 @@ const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.wid
 const tex = (c, rx = 0, ry = rx) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rx) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); } return t; };
 const FONT = '"Saira Condensed","Arial Narrow",sans-serif';
 
-export const PLACES = { sokak: 'Bizim sokak', okul: 'Okul bahçesi', yagmur: 'Yağmurlu sokak', hali: 'Halı saha' };
+export const PLACES = { sokak: 'Bizim sokak', okul: 'Okul bahçesi', yagmur: 'Yağmurlu sokak', hali: 'Halı saha', semt: 'Semt sahası' };
 // lamp: sokak lambası [renk, güç, yükseklik], flood: kapı ışığı, key: ay ya da güneş
 const MOOD = {
   sokak: { sky: 0, fog: ['#c98f78', .0085], hemi: ['#b9c4e4', '#8a6a55', 2.3], key: ['#ffc08c', 4.2], lamp: ['#ffb163', 70, 5.6], flood: ['#ffe2b8', 45], glass: .7, env: 1.15, exp: 1.2, zemin: [1.02, .95, .92] },
   okul: { sky: 1, fog: ['#d9b896', .0075], hemi: ['#bcd0ee', '#8a7358', 1.25], key: ['#ffd9a0', 3.1], lamp: ['#ffb163', 0, 5.6], flood: ['#ffe2b8', 14], glass: .22, env: .62, exp: .92 },
   yagmur: { sky: 2, fog: ['#161a26', .021], hemi: ['#7f92c4', '#2a2c3a', 1.1], key: ['#8fa4d8', .55], lamp: ['#ffc48c', 150, 5.6], flood: ['#ffe2b8', 95], glass: 1.1, env: 1.0, exp: 1.5 },
+  semt: { sky: 4, fog: ['#b9d3ee', .0045], hemi: ['#cfe2ff', '#5d7a3c', 1.5], key: ['#fff1d6', 3.7], lamp: ['#ffffff', 0, 8.6], flood: ['#ffffff', 0], glass: .2, env: .7, exp: .95 },
   hali: { sky: 3, fog: ['#10151d', .009], hemi: ['#a9bcd8', '#2c4a30', 1.0], key: ['#dfe9ff', 1.3], lamp: ['#e9f1ff', 330, 8.6], flood: ['#eef4ff', 90], glass: 1.0, env: .8, exp: 1.2 },
 };
 
 export function venues(scene, S, SIM, low) {
-  const { M, std, T } = S, { bag, rot, facade, pane } = S.make, r = SIM.rng(505), G = { okul: new THREE.Group(), hali: new THREE.Group() }, far = { okul: new THREE.Group(), hali: new THREE.Group() };
-  scene.add(G.okul, G.hali); S.end.add(far.okul, far.hali);
+  const { M, std, T } = S, { bag, rot, facade, pane } = S.make, r = SIM.rng(505), G = { okul: new THREE.Group(), hali: new THREE.Group(), semt: new THREE.Group() }, far = { okul: new THREE.Group(), hali: new THREE.Group(), semt: new THREE.Group() };
+  scene.add(G.okul, G.hali, G.semt); S.end.add(far.okul, far.hali, far.semt);
   const mesh = (p, g, m, x = 0, y = 0, z = 0, sh = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = sh; o.receiveShadow = true; p.add(o); return o; };
   const flat = (p, w, l, m, y, z) => { const o = mesh(p, new THREE.PlaneGeometry(w, l), m, 0, y, z, false); o.rotation.x = -Math.PI / 2; return o; };
   const merged = (p, list, m) => mesh(p, mergeGeometries(list.map((g) => g.index ? g.toNonIndexed() : g)), m);
@@ -79,12 +80,43 @@ export function venues(scene, S, SIM, low) {
     for (const s of [-1, 1]) bar(g, s * 1.9, 1.1, -11, 2.2); bar(g, 0, 2.2, -11, 3.9, Math.PI / 2); mesh(g, new THREE.PlaneGeometry(3.8, 2.4), net(3.8, 2.4, '#e8ebe6'), 0, 1.1, -11.5, false).rotation.x = .3;
     const beam = new THREE.MeshBasicMaterial({ color: new THREE.Color(7, 7.6, 8.4) }); for (const s of [-1, 1]) for (const z of [-7, 12, 31]) { mesh(g, new THREE.CylinderGeometry(.07, .11, 9.4, 10), M.steel, s * 7.3, 4.7, z, false); for (let k = 0; k < 4; k++) { const b = mesh(g, new THREE.BoxGeometry(.5, .36, .12), M.dark, s * 7.15, 9.1 + (k > 1 ? .42 : 0), z + (k % 2 ? .3 : -.3), false); b.rotation.set(0, -s * Math.PI / 2, 0); const f = mesh(g, new THREE.PlaneGeometry(.44, .3), beam, s * 7.08, 9.1 + (k > 1 ? .42 : 0), z + (k % 2 ? .3 : -.3), false); f.rotation.y = -s * Math.PI / 2; } }
     // Kale: beyaz borular, arkaya inen ağ. Arkasında bina yok, tel örgü ve uzakta apartman var
-    S.nets = { hali: frameGoal('#f4f4ee', null, 1.1), okul: frameGoal('#f0ede4', '#c8281e', .5) }; for (const q of Object.values(S.nets)) S.door.add(q);
+    S.nets = { hali: frameGoal('#f4f4ee', null, 1.1), okul: frameGoal('#f0ede4', '#c8281e', .5), semt: frameGoal('#f7f7f2', null, 1.5) }; for (const q of Object.values(S.nets)) S.door.add(q);
     const back = mesh(far.hali, new THREE.PlaneGeometry(13.1, 5.2), net(13.1, 5.2), 0, 2.6, 1.5, false); back.receiveShadow = false; for (const x of [-6.5, -3.25, 0, 3.25, 6.5]) mesh(far.hali, new THREE.CylinderGeometry(.04, .04, 5.2, 8), pipe, x, 2.6, 1.55, false); for (const y of [2.6, 5.2]) mesh(far.hali, new THREE.CylinderGeometry(.03, .03, 13.1, 6), pipe, 0, y, 1.55, false).rotation.z = Math.PI / 2;
     for (const s of [-1, 1]) { const p = mesh(far.hali, new THREE.PlaneGeometry(3.4, .62), ADS[s > 0 ? 2 : 0], s * 4.7, .36, 1.42, false); p.rotation.y = Math.PI; }
     // Ceza sahası kaleyle birlikte ilerler
     { const [c, x] = canvas(512, 384), k = 512 / 8.6; x.strokeStyle = 'rgba(245,250,240,.92)'; x.lineWidth = .09 * k; x.strokeRect(.1 * k, .1 * k, 8.4 * k, 6.25 * k); const p = flat(far.hali, 8.6, 6.45, std({ map: tex(c), transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }), .004, -3.3); p.rotation.z = Math.PI; }
     const E = bag(); for (const [x, z, w, fl, m] of [[-9, 17, 13, 5, 'w1'], [5.5, 20, 14, 6, 'w3']]) { E.frame(rot(Math.PI, x, z)); const q = []; for (let f = 0; f < fl; f++) for (let k = 0; k < 5; k++) q.push([(k - 2) * w / 5.4, 1.9 + f * 2.9, 1.2, 1.5]); facade(E, m, -w / 2, w, fl * 2.9 + .8, q); for (const o of q) pane(E, r, ...o, r() < .5); E.box('trim', 0, fl * 2.9 + .9, .1, w + .2, .26, .7); } E.build(far.hali);
+  }
+
+  /* ---------- Semt sahası: geniş çim, koşu pisti, tel örgü ve servi sırası ---------- */
+  {
+    const g = G.semt, e = far.semt, q = SIM.rng(31), [c, x] = canvas(512);
+    x.fillStyle = '#5f8a34'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 30000; i++) { x.fillStyle = ['rgba(44,84,24,.5)', 'rgba(140,172,78,.42)', 'rgba(82,124,44,.5)', 'rgba(30,54,18,.34)'][i % 4]; x.fillRect(q() * 512, q() * 512, 1.5, 2 + q() * 5); }
+    const turf = (w, l) => std({ color: '#b4bd9c', map: tex(c, w / 1.7, l / 1.7), roughness: 1 }); flat(g, 64, 84, turf(64, 84), -.002, 2);
+    // Biçilmiş şeritler
+    { const [c, x] = canvas(4, 128); x.fillStyle = 'rgba(214,240,150,.13)'; x.fillRect(0, 0, 4, 64); flat(g, 64, 84, std({ map: tex(c, 1, 84 / 9), transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), .001, 2); }
+    const white = 'rgba(248,250,244,.95)', line = { transparent: true, roughness: 1, depthWrite: false, polygonOffset: true };
+    // Ceza sahası, altı pas ve kale çizgisi kaleyle birlikte ilerler
+    { const W = 40, H = 16, k = 1600 / W, [c, x] = canvas(1600, 640); x.strokeStyle = white; x.lineWidth = .11 * k; const X = (v) => (v + W / 2) * k, Z = (v) => v * k; x.beginPath(); x.moveTo(0, Z(.1)); x.lineTo(1600, Z(.1)); x.rect(X(-5.2), Z(.1), 10.4 * k, 4.6 * k); x.rect(X(-11), Z(.1), 22 * k, 12.8 * k); x.stroke(); x.beginPath(); x.arc(X(0), Z(11), 4 * k, Math.asin(1.9 / 4), Math.PI - Math.asin(1.9 / 4)); x.stroke(); x.fillStyle = white; x.beginPath(); x.arc(X(0), Z(11), .15 * k, 0, 7); x.fill();
+      x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 7000; i++) { x.fillStyle = `rgba(0,0,0,${q() * .5})`; x.fillRect(q() * 1600, q() * 640, 1 + q() * 3, 1 + q() * 3); } const p = flat(e, W, H, std({ map: tex(c), ...line, polygonOffsetFactor: -3 }), .004, -H / 2); p.rotation.z = Math.PI; }
+    // Kırmızı koşu pisti kalenin arkasından geçer
+    { const [c, x] = canvas(256, 512); x.fillStyle = '#b0412c'; x.fillRect(0, 0, 256, 512); for (let i = 0; i < 16000; i++) { x.fillStyle = i % 2 ? 'rgba(70,16,10,.28)' : 'rgba(230,120,90,.20)'; x.fillRect(q() * 256, q() * 512, 2, 2); } x.fillStyle = white; for (let i = 0; i <= 4; i++) x.fillRect(0, Math.min(504, i * 126), 256, 8); flat(e, 64, 4.8, std({ map: tex(c, 16, 1), roughness: .95 }), .012, 5); flat(e, 64, 30, turf(64, 30), .006, 22); }
+    // Pistin arkasında alçak tel örgü, üstünde topları tutan yüksek ağ ve çelik kiriş
+    const pole = [], dark = std({ color: '#2b2f36', roughness: .6, metalness: .4 }), grey = std({ color: '#b9bec2', roughness: .5, metalness: .4 }), pipe = (l, r, len, x, y, z, rz = 0, rx = 0) => { const p = new THREE.CylinderGeometry(r, r, len, 7); if (rz) p.rotateZ(rz); if (rx) p.rotateX(rx); p.translate(x, y, z); l.push(p); };
+    { const f = mesh(e, new THREE.PlaneGeometry(60, 2.5), net(60, 2.5, '#aeb6ba'), 0, 1.25, 8, false); f.receiveShadow = false; for (let x = -30; x <= 30; x += 3) pipe(pole, .035, 2.5, x, 1.25, 8.04); for (const y of [.1, 1.25, 2.5]) pipe(pole, .028, 60, 0, y, 8.04, Math.PI / 2); merged(e, pole, grey).castShadow = false; }
+    { const t = [], H = 8.6; pipe(t, .13, H + .6, 0, (H + .6) / 2, 8.5); for (const s of [-1, 1]) pipe(t, .13, H + .6, s * 15, (H + .6) / 2, 8.5); for (const y of [H, H + .75]) pipe(t, .055, 60, 0, y, 8.5, Math.PI / 2); for (let i = 0; i < 50; i++) pipe(t, .03, 1.15, -30 + i * 1.2 + .6, H + .375, 8.5, (i % 2 ? 1 : -1) * .96 + Math.PI / 2); merged(e, t, dark).castShadow = false;
+      const [c, x] = canvas(64); x.strokeStyle = 'rgba(30,34,40,.85)'; x.lineWidth = 3; x.strokeRect(0, 0, 64, 64); const m = mesh(e, new THREE.PlaneGeometry(60, H - 2.5), std({ map: tex(c, 60 / .42, (H - 2.5) / .42), transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false }), 0, (H + 2.5) / 2, 8.5, false); m.receiveShadow = false; }
+    // Serviler: her biri üst üste binen, kenarı kabarık koniler
+    const [lc, lx] = canvas(256); for (let i = 0; i < 2600; i++) { const v = 70 + i / 2600 * 130 + q() * 40; lx.strokeStyle = `rgb(${v * .86},${v},${v * .72})`; lx.lineWidth = 2 + q() * 2.5; const a = q() * 256, b = q() * 256; lx.beginPath(); lx.moveTo(a, b); lx.lineTo(a + (q() - .5) * 12, b - 8 - q() * 16); lx.stroke(); }
+    const needle = (col) => std({ color: col, map: tex(lc, 5, 3), alphaTest: .45, side: THREE.DoubleSide, roughness: 1 });
+    const fir = (l, x, z, h, w) => { const n = 6; for (let i = 0; i < n; i++) { const u = i / n, hh = h * .42 * (1 - u * .45), r = w * (1 - u) ** .8 * (.9 + q() * .2), p = new THREE.ConeGeometry(r, hh, 11, 2, true), a = p.attributes.position; for (let k = 0; k < a.count; k++) { const y = a.getY(k), f = y < hh * .4 ? 1 + (q() - .5) * .42 : 1; a.setXYZ(k, a.getX(k) * f, y + (q() - .5) * .2, a.getZ(k) * f); } p.computeVertexNormals(); p.rotateY(q() * 6); p.translate(x + (q() - .5) * .1, .25 + h * u * .78 + hh / 2, z); l.push(p); } };
+    const A = [], B = []; for (let x = -29, i = 0; x < 30; x += 1.45 + q() * .7, i++) fir(i % 2 ? A : B, x, 10.6 + q() * 1.2, 4.2 + q() * 2.1, 1.05 + q() * .4); for (let x = -28; x < 30; x += 2.3) fir(B, x + q(), 13.6, 5.6 + q() * 1.6, 1.5);
+    for (const [l, col] of [[A, '#5d8a3e'], [B, '#3f6b34']]) merged(e, l, needle(col)).castShadow = false; flat(e, 60, 3, std({ color: '#3f4a26', roughness: 1 }), .014, 10.4);
+    // Yan çizgiler, yandaki örgü ve ağaçlar
+    const C = [], D2 = [], side = []; for (const s of [-1, 1]) { const f = mesh(g, new THREE.PlaneGeometry(80, 2.5), net(80, 2.5, '#aeb6ba'), s * 19, 1.25, 2, false); f.rotation.y = Math.PI / 2; f.receiveShadow = false; for (let z = -36; z < 42; z += 3.5) pipe(side, .035, 2.5, s * 19.04, 1.25, z); pipe(side, .028, 80, s * 19.04, 2.5, 2, 0, Math.PI / 2); for (let z = -22; z < 40; z += 2.6) fir(z % 2 ? C : D2, s * (21 + q() * 1.5), z + q(), 4 + q() * 2.2, 1.2 + q() * .4); } merged(g, side, grey).castShadow = false; for (const [l, col] of [[C, '#5d8a3e'], [D2, '#3f6b34']]) if (l.length) merged(g, l, needle(col)).castShadow = false;
+    for (const s of [-1, 1]) { const p = mesh(g, new THREE.PlaneGeometry(.11, 80), std({ color: '#f4f6ee', roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }), s * 16, .003, 2, false); p.rotation.x = -Math.PI / 2; }
+    // Arkada küçük tribün: sevinçlerde görünür
+    { const st = std({ ...T.plaster, color: '#c9c6bd' }), seat = [[], []]; for (let i = 0; i < 4; i++) { mesh(g, new THREE.BoxGeometry(22, .42, .8), st, 0, .21 + i * .42, -13 - i * .8); for (let k = 0; k < 40; k++) { const p = new THREE.BoxGeometry(.42, .08, .4); p.translate(-10.7 + k * .55, .47 + i * .42, -13 - i * .8); seat[(k >> 2) % 2].push(p); const b = new THREE.BoxGeometry(.42, .34, .06); b.translate(-10.7 + k * .55, .64 + i * .42, -13.22 - i * .8); seat[(k >> 2) % 2].push(b); } } merged(g, seat[0], std({ color: '#c8332a', roughness: .6 })); merged(g, seat[1], std({ color: '#f0ece0', roughness: .6 })); const T2 = []; for (let x = -20; x < 21; x += 2) fir(T2, x, -18.5 + q(), 4.6 + q() * 2, 1.3); merged(g, T2, needle('#4a7636')).castShadow = false; }
   }
 
   /* ---------- Yağmur ---------- */
@@ -108,19 +140,19 @@ export function venues(scene, S, SIM, low) {
   // Marangozun iki kanatlı tahta kapısı
   const wood = (() => { const g = new THREE.Group(), [c, x] = canvas(512, 512), q = SIM.rng(17); for (let i = 0; i < 9; i++) { x.fillStyle = `hsl(${22 + q() * 8} ${48 + q() * 10}% ${34 + q() * 10}%)`; x.fillRect(i * 57, 0, 57, 512); for (let k = 0; k < 60; k++) { x.fillStyle = `rgba(${q() < .5 ? '0,0,0' : '190,170,130'},${q() * .16})`; x.fillRect(i * 57 + q() * 55, q() * 512, 1 + q() * 2, 20 + q() * 160); } x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(i * 57 + 54, 0, 4, 512); }
     const m = std({ map: tex(c), roughness: .8 }), b = std({ color: '#8a5a34', roughness: .75 }); for (const s of [-1, 1]) { mesh(g, new THREE.BoxGeometry(2.47, 2.48, .05), m, s * 1.245, 1.25, 0); for (const y of [.35, 1.25, 2.15]) mesh(g, new THREE.BoxGeometry(2.4, .16, .05), b, s * 1.245, y, -.045); for (const [y, k] of [[.8, 1], [1.7, -1]]) { const d = mesh(g, new THREE.BoxGeometry(2.4, .12, .04), b, s * 1.245, y, -.04); d.rotation.z = s * k * .33; } for (const y of [.35, 2.15]) mesh(g, new THREE.BoxGeometry(.5, .07, .02), M.dark, s * 2.2, y, -.08); } mesh(g, new THREE.TorusGeometry(.07, .014, 8, 20), M.dark, .16, 1.15, -.09); mesh(g, new THREE.TorusGeometry(.07, .014, 8, 20), M.dark, -.16, 1.15, -.09); S.door.add(g); return g; })();
-  for (const q of [G.okul, G.hali, far.okul, far.hali]) bake(q, [S.flag]); for (const k of ['car', 'sira', 'cop']) { const f = S[k]; S[k] = (h) => { const q = f(h), { tail } = q; bake(q); if (tail) q.tail = tail; shade(q); return q; }; }
+  for (const q of [...Object.values(G), ...Object.values(far)]) bake(q, [S.flag]); for (const k of ['car', 'sira', 'cop']) { const f = S[k]; S[k] = (h) => { const q = f(h), { tail } = q; bake(q); if (tail) q.tail = tail; shade(q); return q; }; }
   bake(S.town); for (const s of [-1, 1]) bake(S.sides[s]); { const f = S.cart; S.cart = (corn) => { const q = f(corn); for (const w of q.wheels) bake(w); return bake(q, q.wheels); }; }
   shade(S.town); for (const s of [-1, 1]) shade(S.sides[s]); { const { kasa, ...own } = S.face, n = shade(S.end, Object.values(own)); if (n) S.face.golge = n; }
   // Cam çerçeveleri: kırılınca kalkan orta kayıt dışında hepsi tek parça
   { const f = new THREE.Group(); for (const p of S.panes) for (const o of [...p.q.children]) if (o !== p.glass && o !== p.mid && o !== p.room) { p.q.updateMatrix(); o.applyMatrix4(p.q.matrix); f.add(o); } S.end.add(f); bake(f); S.face.cerceve = f; }
-  S.places = [G.okul, G.hali, far.okul, far.hali, rain, leaves, gale, wood, ...Object.values(S.nets)]; S.now = '';
+  S.places = [...Object.values(G), ...Object.values(far), rain, leaves, gale, wood, ...Object.values(S.nets)]; S.now = '';
   S.place = (k) => {
-    if (S.now === k) return; S.now = k; const o = MOOD[k], open = k === 'okul' || k === 'hali';
-    S.town.visible = !open; for (const s of [-1, 1]) { S.sides[s].position.x = open ? s * 7.5 : 0; } S.road.visible = !open;
-    for (const q of ['okul', 'hali']) G[q].visible = far[q].visible = q === k; rain.visible = k === 'yagmur'; S.U.kWet.value = S.U.kPud.value = k === 'yagmur' ? 1 : 0;
+    if (S.now === k) return; S.now = k; const o = MOOD[k], open = k in G, alan = k === 'hali' || k === 'semt'; // alan: kalenin arkasında bina yok
+    S.town.visible = !open; for (const s of [-1, 1]) { S.sides[s].position.x = open ? s * 7.5 : 0; S.sides[s].visible = k !== 'semt'; } S.road.visible = !open;
+    for (const q in G) G[q].visible = far[q].visible = q === k; rain.visible = k === 'yagmur'; S.U.kWet.value = S.U.kPud.value = k === 'yagmur' ? 1 : 0;
     // Kale: sokakta kepenk, yağmurda tahta kapı, okulda hentbol kalesi, halı sahada ağlı kale
-    S.face.brick.material = walls[k]; S.board.material = boards[k]; S.board.position.set(0, k === 'okul' ? 5.5 : k === 'hali' ? 4.4 : 3.06, k === 'hali' ? 1.4 : -.06); S.board.scale.setScalar(k === 'okul' ? 1.7 : k === 'hali' ? 1.3 : 1); S.chalk.material = open ? cloth : chalk0; S.chalk.position.z = open ? -.2 : k === 'yagmur' ? -.1 : -.055;
-    for (const q of shut) q.visible = k === 'sokak'; wood.visible = k === 'yagmur'; for (const q of ['okul', 'hali']) S.nets[q].visible = q === k; for (const q of Object.values(S.face)) q.visible = k !== 'hali'; S.face.kasa.visible = !open; for (const q of S.panes) q.q.visible = k !== 'hali'; S.netted = open;
+    S.face.brick.material = walls[k] || brick0; S.board.visible = k !== 'semt'; S.board.material = boards[k] || boards.hali; S.board.position.set(0, k === 'okul' ? 5.5 : k === 'hali' ? 4.4 : 3.06, k === 'hali' ? 1.4 : -.06); S.board.scale.setScalar(k === 'okul' ? 1.7 : k === 'hali' ? 1.3 : 1); S.chalk.material = open ? cloth : chalk0; S.chalk.position.z = open ? -.2 : k === 'yagmur' ? -.1 : -.055;
+    for (const q of shut) q.visible = k === 'sokak'; wood.visible = k === 'yagmur'; for (const q in S.nets) S.nets[q].visible = q === k; for (const q of Object.values(S.face)) q.visible = !alan; S.face.kasa.visible = !open; for (const q of S.panes) q.q.visible = !alan; S.netted = open;
     S.sky.mood.value = o.sky; scene.fog.color.set(o.fog[0]); scene.fog.density = o.fog[1]; S.hemi.color.set(o.hemi[0]); S.hemi.groundColor.set(o.hemi[1]); S.hemi.intensity = o.hemi[2]; S.key.color.set(o.key[0]); S.key.intensity = o.key[1]; M.glass.emissiveIntensity = o.glass;
     S.lamps.forEach((g, i) => { const l = g.children[0], f = i === 3; l.color.set((f ? o.flood : o.lamp)[0]); l.intensity = (f ? o.flood : o.lamp)[1]; if (!f) { g.position.y = o.lamp[2]; for (const q of deco[i]) q.visible = !open; } });
     if (S.envs) { scene.environment = S.envs[o.sky]; scene.environmentIntensity = o.env; } S.exp = o.exp; S.asfalt.color.setRGB(...(o.zemin || [.552, .565, .604]));
