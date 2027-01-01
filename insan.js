@@ -21,7 +21,8 @@ async function inat(f, n = 3) { for (let i = 1; ; i++) { let z; try { return awa
 export async function load(tick) {
   const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader(), jobs = [];
   const get = (f, tur) => inat(async (d) => { const r = await fetch('assets/' + f + d); if (!r.ok) throw Error(f + ' ' + r.status); return r[tur](); });
-  for (const n of ['kiz', 'oglan']) jobs.push(inat((d) => gl.loadAsync(`assets/${n}.glb${d}`)).then((g) => { models[n] = g.scene; }));
+  for (const n of ['kiz', 'oglan']) // Adres, model değişince index.html'de yenilenen ön yükleme bağlantısından alınır
+    jobs.push(inat((d) => gl.loadAsync((document.querySelector(`link[href^="assets/${n}.glb"]`)?.getAttribute('href') || `assets/${n}.glb?v=0`) + d.replace('?', '&'))).then((g) => { models[n] = g.scene; }));
   for (const n of ['kiz-ten', 'oglan-ten', 'goz', 'kiz-kabart', 'oglan-kabart', 'kiz-sackabart', 'oglan-sackabart'])
     jobs.push(inat((d) => tl.loadAsync(`assets/${n}.webp${d}`)).then((t) => { t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (!n.endsWith('kabart')) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; tex[n] = half(t, 512 * (n.endsWith('-ten') ? 2 : 1)); }));
   jobs.push(get('kit-ao.webp', 'blob').then(createImageBitmap).then((b) => { ao = b; }));
