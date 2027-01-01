@@ -247,7 +247,7 @@ function next(n) {
   // Karşılıklı maçların beşinci turu ve uzatması penaltıdır. Üç canlı oyunda araya penaltı ve top kontrolü girer
   const tip = calis() ? TUR[mod][0] : duo ? round > 3 ? 'penalti' : '' : !mod && !sur && n % 4 === 3 ? (n >> 2) % 2 ? 'kontrol' : 'penalti' : ''; if (ko) koKapa();
   // Elden ele: iki oyuncu aynı turda aynı dizilime vurur
-  const S0gol = duo || S.done !== 'kacti'; L = SIM.level(n, seed, duo ? round : onluk() ? 0 : ++turn, mek, sur, tip); if (tip === 'kontrol') ko = { t: 0, q: [], yan: Math.random() < .5 ? -1 : 1 }; if (duo?.oda) { L.insan = 3.2; L.reach = 1.6; } if (duo) clock = 3 + round; else if (onluk()) clock = 3 + n; keeper = L.sur === 'abi' ? abi : kal; kal.g.visible = keeper === kal; abi.g.visible = keeper === abi; skin(); dress(); S = SIM.shot(L, clock, cur(), pre); yerK = { x: 0, git: 0, son: 0, at: 0 }; setLevel(); if (S0gol) $('ogut').textContent = ''; aimAge = 0; if (n && !tip && donTip > 0 && !izle() && !$('ogut').textContent) { donTip--; try { localStorage.setItem('falso.don', donTip); } catch { /* depolama kapalı */ } $('ogut').textContent = 'Açını değiştir: topun uzağına bas, parmağını yana kaydır.'; } yon = yonS = 0; don = null; ambient(); padOn(true); trail = []; door = 0; mode = 'aim'; wait = acc = resT = 0; runT = 0; cheer = false; act = null; endGag(); if (held) held.visible = false; kicker.tilt.position.set(0, 0, 0); kicker.tilt.quaternion.identity(); kicker.body.position.set(0, 0, 0); for (const p of wall) { p.tilt.position.set(0, 0, 0); p.tilt.quaternion.identity(); p.body.position.set(0, 0, 0); } cam.set(X(L.x0), 2.3, -6.2); look.set(X(L.x0), 1.1, 6); ballSpin.identity(); hud();
+  const S0gol = duo || S.done !== 'kacti'; L = SIM.level(n, seed, duo ? round : onluk() ? 0 : ++turn, mek, sur, tip); if (tip === 'kontrol') ko = { t: 0, q: [] }; if (duo?.oda) { L.insan = 3.2; L.reach = 1.6; } if (duo) clock = 3 + round; else if (onluk()) clock = 3 + n; keeper = L.sur === 'abi' ? abi : kal; kal.g.visible = keeper === kal; abi.g.visible = keeper === abi; skin(); dress(); S = SIM.shot(L, clock, cur(), pre); yerK = { x: 0, git: 0, son: 0, at: 0 }; setLevel(); if (S0gol) $('ogut').textContent = ''; aimAge = 0; if (n && !tip && donTip > 0 && !izle() && !$('ogut').textContent) { donTip--; try { localStorage.setItem('falso.don', donTip); } catch { /* depolama kapalı */ } $('ogut').textContent = 'Açını değiştir: topun uzağına bas, parmağını yana kaydır.'; } yon = yonS = 0; don = null; ambient(); padOn(true); trail = []; door = 0; mode = 'aim'; wait = acc = resT = 0; runT = 0; cheer = false; act = null; endGag(); if (held) held.visible = false; kicker.tilt.position.set(0, 0, 0); kicker.tilt.quaternion.identity(); kicker.body.position.set(0, 0, 0); for (const p of wall) { p.tilt.position.set(0, 0, 0); p.tilt.quaternion.identity(); p.body.position.set(0, 0, 0); } cam.set(X(L.x0), 2.3, -6.2); look.set(X(L.x0), 1.1, 6); ballSpin.identity(); hud();
   const yeni = mek !== was || begun; begun = false; from = n === 0 ? 'Topa bas, köşeye doğru savur, bırak' : `${{ sag: 'Sağdan', sol: 'Soldan', yakin: 'Yakından', uzak: 'Uzaktan', orta: 'Ortadan' }[L.yer]}, ${Math.round(L.D)} metre`; if (tip) from = `${{ penalti: 'Penaltı', frikik: 'Frikik', kontrol: 'Top geliyor' }[tip]}, ${Math.round(L.D)} metre`;
   if (sur) { const [a, b] = { altin: ['Altın vuruş!', 'Bu topun puanı üç katı'], abi: ['Abi kalede!', 'Geçersen 150 puan fazladan'], poyraz: ['Poyraz!', `Topu ${L.wind > 0 ? 'sağa' : 'sola'} atacak. ${L.wind > 0 ? 'Sola' : 'Sağa'} nişan al, sert vur`] }[sur]; from = { altin: 'Altın vuruş', abi: 'Abi kalede', poyraz: `Rüzgâr ${L.wind > 0 ? 'sağa' : 'sola'}` }[sur] + ', ' + Math.round(L.D) + ' metre'; say(a, b); if (sur === 'altin') [880, 1175, 1568].forEach((f, i) => tone(f, .4, .1, 'triangle', f, i * .1)); } else if (tip === 'kontrol') say('Top geliyor!', 'Çember kapanınca dokun, iki kez'); else if (tip === 'penalti' && !mod) say('Penaltı!', '11 metre, yalnız sen ve kaleci'); else if (yeni && n) say(PLACES[mek], from); else say('', from);
   chat = tip === 'kontrol' ? [] : banter({ n, sur, mek, yeni, baraj: L.kids.length > 0, son: !duo && !mod && lives === 1, seri: !duo && combo > 2 }).map((c) => ({ ...c, at: c.at + (sur || yeni && n ? 2.5 : .9) }));
@@ -474,32 +474,41 @@ function endGag() { gag = null; gags.clear(); }
 
 /* ---------- Top kontrolü: gelen top iki dokunuşla durdurulur, sonra vuruş çizilir ---------- */
 // KT: topun ayağa geldiği anlar. q: her dokunuşun notu, 2 temiz, 1 idare eder, 0 kaçtı
-const KT = [1.35, 2.3], KSON = 3; let ko = null;
+const KT = [1.3, 2.02], KSON = 2.75, KTAM = .13, KOLUR = .25, KH = [.46, .3]; let ko = null;
 function koVur() {
-  if (!ko || ko.q.length > 1) return; const d = ko.t - KT[ko.q.length]; if (d < -.42) return;
-  const n = Math.abs(d) < .1 ? 2 : Math.abs(d) < .21 ? 1 : 0; ko.q.push(n); knock(.3, 1.1); if (n === 2) tone(1320, .1, .08, 'triangle', 1760); say(['Ayağına dolandı', 'İdare eder', 'Temiz!'][n], ko.q.length < 2 ? 'Bir daha: çember kapanınca dokun' : '');
+  if (!ko || ko.q.length > 1) return; const d = ko.t - KT[ko.q.length]; if (d < -.36) return;
+  const n = Math.abs(d) < KTAM ? 2 : Math.abs(d) < KOLUR ? 1 : 0; ko.q.push(n); knock(.3, 1.1); if (n === 2) tone(1320, .1, .08, 'triangle', 1760); say(['Ayağına dolandı', 'İdare eder', 'Temiz!'][n], ko.q.length < 2 ? 'Bir daha: çember kapanınca dokun' : '');
 }
 function koKapa() { ko = null; $('halka').hidden = true; kicker.tilt.position.set(0, 0, 0); kicker.tilt.quaternion.identity(); kicker.body.position.set(0, 0, 0); }
 function koAkis(dt) {
   if (!ko) return; if (mode !== 'aim') return koKapa(); if (busy() || paused) return; ko.t += dt; const i = ko.q.length;
-  if (i < 2 && ko.t > KT[i] + .21) { ko.q.push(0); say('Kaçırdın', i ? '' : 'Çember kapanınca dokun'); }
+  if (i < 2 && ko.t > KT[i] + KOLUR) { ko.q.push(0); say('Kaçırdın', i ? '' : 'Çember kapanınca dokun'); }
   if (ko.t >= KSON) { L.temiz = ko.q.filter((v) => v === 2).length; ko.not = ko.q[0] + ko.q[1]; L.kontrol = ko.not; koKapa(); aimAge = 0; say(L.temiz === 2 ? 'Top ayağında!' : 'Şimdi vur', L.temiz === 2 ? 'Yeşil alan genişledi, köşeye savur' : 'Topa bas, köşeye doğru savur'); return; }
-  const e = $('halka'), k = KT[ko.q.length], left = k - ko.t; e.hidden = !(left < .8) || ko.q.length > 1; if (!e.hidden) { const [x, y] = toScreen(L.x0, .5, 0); e.style.transform = `translate(${x}px,${y}px)`; e.firstElementChild.style.transform = `scale(${1 + Math.max(0, left) * 2.6})`; e.classList.toggle('ol', Math.abs(left) < .1); }
+  const e = $('halka'), k = KT[ko.q.length], left = k - ko.t; e.hidden = !(left < (i ? .7 : .9)) || ko.q.length > 1; if (!e.hidden) { const [x, y] = toScreen(L.x0, KH[ko.q.length], 0); e.lastElementChild.textContent = ko.q.length + 1; e.style.transform = `translate(${x}px,${y}px)`; e.firstElementChild.style.transform = `scale(${1 + Math.max(0, left) * 2.6})`; e.classList.toggle('ol', Math.abs(left) < KTAM); }
 }
-// Topun kontrol sırasındaki yeri: yandan seker gelir, iki kez ayakta zıplar, yere oturur
+// Topun kontrol sırasındaki yeri: oyuncunun boş yanından bir kez sekerek gelir, ayakta hafifçe havalanır, sonra önüne yatar.
+// Yükselişler yerçekimine uyar; kötü dokunuşta top dışarı kaçar ve geri çekilir
 function koTop() {
-  const t = ko.t, A = .55, u = (a, b) => clamp((t - a) / (b - a), 0, 1), h = .46, kay = (n) => (ko.q[n] ?? 2) === 2 ? 0 : (ko.q[n] ? .12 : .34); let y, d = 0, yan = 0;
-  if (t < KT[0]) { const v = u(0, KT[0]); d = 1 - v; if (t < A) y = R + 1.5 * (1 - u(0, A) ** 2); else { const w = u(A, KT[0]); y = R + (h - R) * w + 3.2 * w * (1 - w); } }
-  else if (t < KT[1]) { const w = u(KT[0], KT[1]); y = h + 3.3 * w * (1 - w); yan = kay(0) * Math.sin(w * Math.PI); }
-  else { const w = u(KT[1], KSON - .15); y = w < .7 ? h + (R - h) * (w / .7) + 1.3 * (w / .7) * (1 - w / .7) : R + .5 * ((w - .7) / .3) * (1 - (w - .7) / .3); yan = kay(1) * Math.sin(w * Math.PI); }
-  return [X(L.x0) + ko.yan * (d * 4.2 + yan), y, d * 6.5];
+  const t = ko.t, dis = solak() ? 1 : -1, A = .62, dus = (w, a, b, s) => a + (b - a) * w + 4.9 * s * s * w * (1 - w), kay = (n) => [.42, .16, 0][ko.q[n] ?? 2]; let y, d = 0, yan = 0, on = 0;
+  if (t < KT[0]) { d = 1 - t / KT[0]; y = t < A ? R + 1.1 * (1 - (t / A) ** 2) : dus((t - A) / (KT[0] - A), R, KH[0], KT[0] - A); }
+  else if (t < KT[1]) { const w = (t - KT[0]) / (KT[1] - KT[0]); y = dus(w, KH[0], KH[1], KT[1] - KT[0]); yan = kay(0) * Math.sin(w * Math.PI); on = .1 * Math.sin(w * Math.PI); }
+  else { const s = t - KT[1], B = .26, w = Math.min(1, s / (KSON - .1 - KT[1])); y = s < B ? dus(s / B, KH[1], R, B) : s < B + .2 ? dus((s - B) / .2, R, R, .2) : R; yan = kay(1) * Math.sin(w * Math.PI); on = .14 * Math.sin(w * Math.PI); }
+  return [X(L.x0) + dis * (d * 3.4 + yan), y, d * 7.5 + on];
 }
-// Oyuncu topun arkasında durur, ayağını topa uzatır, sonra vuruş yerine çekilir
+// Oyuncu topun yanında, dizleri kırık bekler. Her dokunuşta ağırlığını basan ayağa verir, ayağını topla birlikte geri çeker; sonra vuruş yerine çekilir
 function koDur() {
-  const sd = solak() ? -1 : 1, t = ko.t, Q = sd > 0 ? 'R' : 'L', kx = X(L.x0); kicker.pose('kick', FROM); if (solak()) kicker.mirror(); const hx = kicker.b.hips.position.x, hz = kicker.b.hips.position.z, g = sm(KT[1] + .2, KSON, t);
-  const lift = Math.max(...KT.map((k) => sm(k - .3, k, t) * (1 - sm(k + .02, k + .3, t)))), s = kicker.g.scale.x, by = kicker.g.scale.y, yol = Math.hypot(hx, hz + .5); kicker.loop('idle', time, { still: true }); if (g > 0) kicker.walk(-g * yol, Math.sin(g * Math.PI)); else kicker.hold(0, kicker.b.hips.position.y - .03, 0, q.identity());
-  if (g <= 0) { kicker.foot(sd > 0 ? 'L' : 'R', sd * .1, .088, 0, 1); kicker.foot(Q, mixn(-sd * .13, -sd * .38 / s, lift), mixn(.088, .26 / by, lift), mixn(0, .42 / s, lift), 1, -lift * .25); for (const [Q2, k] of [['L', 1], ['R', -1]]) { const dis = k === sd; kicker.hand(Q2, k * (dis ? .52 : .36), dis ? 1.05 + lift * .1 : .95, dis ? .12 : -.12, k, -.6, -.4); } }
-  kicker.face(0, .35 * (1 - g), .9); kicker.at(kx + mixn(sd * .4, hx, g), 0, mixn(-.46, hz, g), 0);
+  const sd = solak() ? -1 : 1, t = ko.t, Q = sd > 0 ? 'R' : 'L', kx = X(L.x0); kicker.pose('kick', FROM); if (solak()) kicker.mirror(); const hx = kicker.b.hips.position.x, hz = kicker.b.hips.position.z, g = sm(KT[1] + .22, KSON, t);
+  const ls = KT.map((k) => sm(k - .3, k - .02, t) * (1 - sm(k + .03, k + .3, t))), lift = Math.max(...ls), yum = Math.max(...KT.map((k) => sm(k, k + .1, t) * (1 - sm(k + .1, k + .34, t)))), yh = (ls[0] * .27 + ls[1] * .13) / (ls[0] + ls[1] || 1), s = kicker.g.scale.x, by = kicker.g.scale.y, yol = Math.hypot(hx, hz + .5), [bx, , bz] = koTop(), ox = kx + mixn(sd * .4, hx, g), oz = mixn(-.46, hz, g);
+  const gel = sm(.2, .9, t); kicker.loop('idle', time, { still: true });
+  if (g > 0) kicker.walk(-g * yol, Math.sin(g * Math.PI));
+  else {
+    kicker.hold(sd * (.03 + .05 * lift), kicker.b.hips.position.y - .045 * gel - .03 * lift - .045 * yum, -.02 - .05 * lift, q.setFromEuler(new THREE.Euler(.1 * gel + .08 * lift + .1 * yum, -sd * .16 * lift, -sd * (.04 + .07 * lift))));
+    kicker.foot(sd > 0 ? 'L' : 'R', sd * .1, .088, .02, 1, 0, sd * .25);
+    kicker.foot(Q, mixn(-sd * .15, -sd * .38 / s, lift), mixn(.088, (.02 + yh) / by + .07, lift) - .05 * yum * lift, mixn(-.06, .42 / s, lift), 1, -lift * .3, -sd * (.2 + .5 * lift));
+    // Kollar dengeler: topun olduğu yandaki kol geride ve açıkta kalır
+    for (const [Q2, k] of [['L', 1], ['R', -1]]) { const dis = k === sd; kicker.hand(Q2, k * (dis ? .5 + .12 * lift : .33), dis ? 1.02 + lift * .2 : .93 + lift * .08, dis ? .16 + .1 * lift : -.26 - .1 * lift, k, -.6, -.4); }
+  }
+  kicker.face(clamp(Math.atan2(bx - ox, bz - oz), -.9, .9) * (1 - g) * .8, (.1 + .35 * sm(.5, KT[0], t)) * (1 - g), .9); kicker.at(ox, 0, oz, 0);
 }
 
 /* ---------- Kızan komşular ---------- */
